@@ -1,5 +1,5 @@
 <template>
-  <div class="home-tab-page" ref="pageContainer">
+  <div class="home-tab-page">
     <!-- 觅缘功能 - 使用 FateCard 组件 -->
     <FateCard
       v-if="!showWaitingView"
@@ -44,14 +44,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import FateCard from '@/views/marriage/FateCard.vue'
 import FateWaiting from '@/views/marriage/FateWaiting.vue'
 import WhisperModal from '@/components/WhisperModal.vue'
 
 const router = useRouter()
-const pageContainer = ref<HTMLElement | null>(null)
 const fateCardRef = ref<InstanceType<typeof FateCard> | null>(null)
 
 // 声明事件
@@ -72,27 +71,9 @@ const whisperTargetUser = ref({
 // 是否显示等待视图
 const showWaitingView = ref(false)
 
-// 是否已经跳转
-let hasRedirected = false
-
 // 显示提示
 const showToast = (msg: string) => {
   console.log('Toast:', msg)
-}
-
-// 处理滚动事件
-const handleScroll = () => {
-  if (hasRedirected) return
-  
-  const scrollTop = pageContainer.value?.scrollTop || window.pageYOffset || document.documentElement.scrollTop
-  console.log('当前滚动距离:', scrollTop)
-  
-  // 当滚动超过200px时，跳转到home页面
-  if (scrollTop > 200) {
-    console.log('滚动超过200px，准备跳转到/home')
-    hasRedirected = true
-    router.push('/home')
-  }
 }
 
 // 处理说 hi
@@ -161,28 +142,6 @@ const getCurrentUser = () => {
 // 生命周期钩子
 onMounted(() => {
   console.log('HomeTab 组件挂载')
-  
-  // 添加滚动监听
-  const container = pageContainer.value
-  if (container) {
-    container.addEventListener('scroll', handleScroll, { passive: true })
-    console.log('滚动监听已添加到 pageContainer')
-  } else {
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    console.log('滚动监听已添加到 window')
-  }
-})
-
-onUnmounted(() => {
-  console.log('HomeTab 组件卸载')
-  
-  // 移除滚动监听
-  const container = pageContainer.value
-  if (container) {
-    container.removeEventListener('scroll', handleScroll)
-  } else {
-    window.removeEventListener('scroll', handleScroll)
-  }
 })
 </script>
 

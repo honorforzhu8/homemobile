@@ -7,7 +7,7 @@
           <path d="M15 18l-6-6 6-6"/>
         </svg>
       </button>
-      <h1 class="page-title">成家会员</h1>
+      <h1 class="page-title">成家立业会员</h1>
       <div class="placeholder"></div>
     </div>
 
@@ -52,7 +52,7 @@
 
     <!-- 会员特权 -->
     <div class="privileges-section">
-      <div class="section-title">成家会员专属特权</div>
+      <div class="section-title">成家立业会员专属特权</div>
       <div class="privileges-list">
         <div class="privilege-item" v-for="(privilege, index) in privileges" :key="index">
           <div class="privilege-icon-circle">
@@ -62,8 +62,6 @@
         </div>
       </div>
     </div>
-
-
 
     <!-- 支付方式 -->
     <div class="payment-section">
@@ -91,7 +89,7 @@
           </svg>
         </div>
         <span class="agreement-text">
-          同意《成家会员协议》及《连续订阅会员服务协议》，享568订阅优惠价（原价688），可随时取消自动续费
+          同意《成家立业会员协议》及《连续订阅会员服务协议》，享{{ getSelectedPackagePrice }}订阅优惠价（原价{{ getOriginalPrice }}），可随时取消自动续费
         </span>
       </div>
     </div>
@@ -104,11 +102,20 @@
             <path d="M18 6L6 18M6 6l12 12"/>
           </svg>
         </button>
-        <h3 class="confirm-title">确认开通</h3>
-        <p class="confirm-content">我已阅读并同意《成家会员协议》及《连续订阅会员服务协议》</p>
-        <button class="confirm-btn" :disabled="isPaying" @click="confirmSubscribe">
-          {{ isPaying ? '支付中...' : '确认协议并开通' }}
-        </button>
+        <h3 class="confirm-title">确认开通会员</h3>
+        <p class="confirm-desc">
+          您将开通<span class="highlight">{{ selectedPackageType }}</span>会员，
+          支付金额为<span class="highlight">¥{{ selectedPackagePrice }}</span>。
+          购买成功后将自动开启自动续费功能。
+        </p>
+        <div class="confirm-actions">
+          <button class="confirm-cancel" @click="showConfirmModal = false">
+            取消
+          </button>
+          <button class="confirm-confirm" @click="confirmSubscribe">
+            确认开通
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -131,18 +138,18 @@ const pageTitle = computed(() => {
   switch (from) {
     case 'likesMe':
       return {
-        title: `${count || '8'}人喜欢了我`,
-        subtitle: '解锁喜欢你的人，即刻匹配'
+        title: '查看谁喜欢我',
+        subtitle: '解锁喜欢你的人，主动出击'
       }
     case 'recentViewers':
       return {
-        title: '解锁最近看过我的',
-        subtitle: '揭秘是谁来看过你'
+        title: '查看访客',
+        subtitle: '揭秘是谁看过你'
       }
     default:
       return {
-        title: '解锁最近看过我的',
-        subtitle: '揭秘是谁来看过你'
+        title: '回看3天推荐嘉宾',
+        subtitle: '点错了也能找回'
       }
   }
 })
@@ -163,6 +170,21 @@ const selectedPackage = ref(1)
 const agreeToTerms = ref(false)
 const showConfirmModal = ref(false)
 const isPaying = ref(false)
+
+// 计算属性：获取选中套餐价格
+const getSelectedPackagePrice = computed(() => {
+  const pkg = vipPackages.find(p => p.id === selectedPackage.value)
+  return pkg?.totalPrice || 0
+})
+
+const getOriginalPrice = computed(() => {
+  const originalPrices = {
+    1: 688, // 年卡原价
+    2: 418, // 季卡原价
+    3: 268, // 月卡原价
+  }
+  return originalPrices[selectedPackage.value] || 0
+})
 
 const privileges = [
   { text: '查看谁喜欢我', icon: 'mdi-heart' },

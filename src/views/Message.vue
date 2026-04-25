@@ -764,7 +764,7 @@ function goToLikes() {
 
 // 处理消息点击
 function handleMessageClick(msg: MessageListItem) {
-  // 悄悄话跳转到小纸条消息列表页
+  // 悄悄话跳转到悄悄话消息列表页
   if (msg.isSystem && msg.name === '悄悄话') {
     router.push('/note-messages')
     return

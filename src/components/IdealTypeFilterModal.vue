@@ -6,9 +6,9 @@
           <div v-if="modelValue" class="modal-content">
             <!-- 顶部标题栏 -->
             <div class="modal-header">
-              <div class="close-btn" @click="closeModal">
+              <div class="back-btn" @click="closeModal">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M18 6L6 18M6 6l12 12"/>
+                  <path d="M19 12H5M12 19l-7-7 7-7"/>
                 </svg>
               </div>
               <div class="modal-title">选择理想型</div>
@@ -285,7 +285,7 @@ const confirmSelection = () => {
   flex-shrink: 0;
 }
 
-.close-btn {
+.back-btn {
   width: 40px;
   height: 40px;
   display: flex;

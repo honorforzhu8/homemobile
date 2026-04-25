@@ -121,6 +121,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '更多', showBottomNav: true },
       },
       {
+        path: 'coin-recharge',
+        name: 'CoinRecharge',
+        component: () => import('@/views/CoinRecharge.vue'),
+        meta: { title: '成家币', showBottomNav: false },
+      },
+      {
         path: 'recommend',
         name: 'RecommendPage',
         component: () => import('@/views/Recommend.vue'),
@@ -485,6 +491,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '发布动态', showBottomNav: false },
       },
       {
+        path: 'publish-moment',
+        name: 'PublishMoment',
+        component: () => import('@/views/PublishView.vue'),
+        meta: { title: '发布动态', showBottomNav: false },
+      },
+      {
         path: 'post/:id',
         name: 'PostDetail',
         component: () => import('@/views/PostDetail.vue'),
@@ -542,7 +554,7 @@ const routes: RouteRecordRaw[] = [
         path: 'note-messages',
         name: 'NoteMessageList',
         component: () => import('@/views/NoteMessageList.vue'),
-        meta: { title: '小纸条消息', showBottomNav: false },
+        meta: { title: '悄悄话消息', showBottomNav: false },
       },
       {
         path: 'notifications',

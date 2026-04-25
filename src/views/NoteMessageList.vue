@@ -7,7 +7,7 @@
           <path d="M19 12H5M12 19l-7-7 7-7"/>
         </svg>
       </button>
-      <span class="nav-title">小纸条消息</span>
+      <span class="nav-title">悄悄话消息</span>
       <button class="nav-filter" @click="showFilter">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M4 6h16M4 12h16M4 18h16"/>

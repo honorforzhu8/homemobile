@@ -258,11 +258,11 @@
     <!-- 院校输入弹窗 -->
     <v-dialog v-model="schoolDialog.show" max-width="320">
       <v-card>
-        <v-card-title class="text-h6 pa-4">填写院校信息</v-card-title>
+        <v-card-title class="text-h6 pa-4">填写所在的院校</v-card-title>
         <v-card-text class="pa-4">
           <v-radio-group v-model="schoolDialog.status" row class="mb-4">
-            <v-radio label="在读" value="在读"></v-radio>
-            <v-radio label="毕业" value="毕业"></v-radio>
+            <v-radio label="在校" value="在校"></v-radio>
+            <v-radio label="已毕业" value="已毕业"></v-radio>
           </v-radio-group>
           <v-text-field
             v-model="schoolDialog.value"
@@ -416,7 +416,7 @@ const inputDialog = reactive({
 // 院校弹窗状态
 const schoolDialog = reactive({
   show: false,
-  status: '在读',
+  status: '在校',
   value: ''
 })
 

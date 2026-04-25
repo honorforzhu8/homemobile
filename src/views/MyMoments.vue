@@ -60,6 +60,23 @@
     <v-window v-model="activeTab" class="content-window">
       <!-- 动态 Tab -->
       <v-window-item value="moments">
+        <!-- 草稿箱入口 - 始终显示 -->
+        <div class="draft-entry-card" @click="showDraftModal = true">
+          <div class="draft-entry-left">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span class="draft-entry-text">草稿箱</span>
+            <span class="draft-count">{{ drafts.length }}</span>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </div>
+
         <!-- 话题卡片 -->
         <div class="topic-card-custom">
           <div class="topic-content">
@@ -461,6 +478,56 @@
       </v-card>
     </v-dialog>
 
+    <!-- 草稿箱弹窗 -->
+    <v-dialog v-model="showDraftModal" max-width="360" fullscreen transition="dialog-bottom-transition">
+      <v-card class="draft-modal-card">
+        <v-toolbar color="white" density="compact">
+          <v-btn icon @click="showDraftModal = false">
+            <v-icon>mdi-arrow-left</v-icon>
+          </v-btn>
+          <v-toolbar-title class="text-subtitle-1 font-weight-medium">草稿箱 ({{ drafts.length }})</v-toolbar-title>
+          <v-spacer></v-spacer>
+        </v-toolbar>
+        
+        <div class="draft-list-container">
+          <div v-if="drafts.length === 0" class="draft-empty-state">
+            <v-icon size="64" color="grey-lighten-2">mdi-file-outline</v-icon>
+            <p class="text-body-2 text-grey mt-4">暂无草稿</p>
+          </div>
+          <div v-else>
+            <div
+              v-for="(draft, index) in drafts"
+              :key="draft.id"
+              class="draft-item-card"
+            >
+              <div class="draft-item-content" @click="continueDraft(draft)">
+                <p class="draft-item-text">{{ draft.content || '无文字内容' }}</p>
+                <div class="draft-item-meta">
+                  <span class="draft-time">{{ formatDraftTime(draft.time) }}</span>
+                  <span v-if="draft.images.length > 0" class="draft-media-tag">
+                    <v-icon size="14" color="grey">mdi-image</v-icon> {{ draft.images.length }}
+                  </span>
+                  <span v-if="draft.videos.length > 0" class="draft-media-tag">
+                    <v-icon size="14" color="grey">mdi-video</v-icon> {{ draft.videos.length }}
+                  </span>
+                </div>
+              </div>
+              <v-btn
+                icon
+                variant="text"
+                size="small"
+                color="grey"
+                class="draft-delete-btn"
+                @click.stop="deleteDraft(index)"
+              >
+                <v-icon size="20">mdi-delete-outline</v-icon>
+              </v-btn>
+            </div>
+          </div>
+        </div>
+      </v-card>
+    </v-dialog>
+
     <!-- MBTI 卡片更多操作弹窗（专用弹窗，不影响其他入口） -->
     <v-dialog v-model="showMbtiMoreMenu" max-width="320" :source="'mbti-card'">
       <v-card class="mbti-more-menu-card">
@@ -519,6 +586,75 @@ const mbtiLiked = ref(false) // MBTI 报告是否点赞
 const mbtiIsTop = ref(false) // MBTI 报告是否置顶
 const mbtiIsPrivate = ref(false) // MBTI 报告是否私密
 const showMbtiMoreMenu = ref(false) // MBTI 更多菜单弹窗
+const showDraftModal = ref(false) // 草稿箱弹窗
+
+// 草稿箱数据
+const drafts = ref<Array<{
+  id: string
+  content: string
+  images: string[]
+  videos: { url: string; thumbnail: string }[]
+  topics: { id: number; name: string }[]
+  privacy: { label: string; value: string; icon: string }
+  time: number
+}>>([])
+
+// 从 localStorage 加载草稿
+const loadDraftsFromStorage = () => {
+  try {
+    const saved = localStorage.getItem('publish_drafts')
+    if (saved) {
+      drafts.value = JSON.parse(saved)
+    }
+  } catch (e) {
+    console.error('加载草稿失败', e)
+  }
+}
+
+// 删除草稿
+const deleteDraft = (index: number) => {
+  if (confirm('确定删除这条草稿吗？')) {
+    drafts.value.splice(index, 1)
+    localStorage.setItem('publish_drafts', JSON.stringify(drafts.value))
+  }
+}
+
+// 继续编辑草稿 - 跳转到发布页并携带草稿数据
+const continueDraft = (draft: typeof drafts.value[0]) => {
+  // 将草稿数据临时存储，供发布页读取
+  sessionStorage.setItem('temp_draft', JSON.stringify(draft))
+  // 从草稿箱中删除该草稿（避免重复）
+  const index = drafts.value.findIndex(d => d.id === draft.id)
+  if (index > -1) {
+    drafts.value.splice(index, 1)
+    localStorage.setItem('publish_drafts', JSON.stringify(drafts.value))
+  }
+  showDraftModal.value = false
+  // 跳转到发布页
+  router.push('/publish-moment')
+}
+
+// 格式化草稿时间
+const formatDraftTime = (timestamp: number) => {
+  const date = new Date(timestamp)
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+  
+  if (days === 0) {
+    const hours = Math.floor(diff / (1000 * 60 * 60))
+    if (hours === 0) {
+      const minutes = Math.floor(diff / (1000 * 60))
+      return minutes === 0 ? '刚刚' : `${minutes}分钟前`
+    }
+    return `${hours}小时前`
+  } else if (days === 1) {
+    return '昨天'
+  } else if (days < 7) {
+    return `${days}天前`
+  }
+  return `${date.getMonth() + 1}月${date.getDate()}日`
+}
 const tabs = [
   { label: '动态', value: 'moments' },
   { label: '互动', value: 'interactions' },
@@ -770,6 +906,7 @@ function likeHistoryItem(item: any) {
 
 onMounted(() => {
   appStore.setPageTitle('我的动态')
+  loadDraftsFromStorage()
 })
 </script>
 
@@ -820,6 +957,134 @@ export default {
     top: 8px;
     left: 8px;
     z-index: 10;
+  }
+}
+
+/* 草稿箱入口卡片 */
+.draft-entry-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 16px;
+  padding: 14px 16px;
+  background: white;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+
+  &:hover {
+    background: #fafafa;
+  }
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  .draft-entry-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    svg {
+      color: #666;
+    }
+  }
+
+  .draft-entry-text {
+    font-size: 15px;
+    color: #333;
+    font-weight: 500;
+  }
+
+  .draft-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    background: #ff4d4f;
+    color: white;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* 草稿箱弹窗 */
+.draft-modal-card {
+  min-height: 100vh;
+  background: #f5f5f5 !important;
+}
+
+.draft-list-container {
+  padding: 16px;
+}
+
+.draft-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  color: #999;
+}
+
+.draft-item-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: white;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+
+  .draft-item-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .draft-item-text {
+    font-size: 15px;
+    color: #333;
+    line-height: 1.5;
+    margin: 0 0 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .draft-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #999;
+  }
+
+  .draft-media-tag {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .draft-delete-btn {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+
+    &:hover {
+      opacity: 1;
+      color: #ff4d4f !important;
+    }
   }
 }
 

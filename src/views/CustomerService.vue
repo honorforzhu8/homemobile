@@ -5,197 +5,193 @@
       <button class="back-btn" @click="goBack">
         <v-icon>mdi-arrow-left</v-icon>
       </button>
-      <div class="header-title">帮助与客服</div>
-      <div class="header-right"></div>
+      <div class="header-title">在线客服</div>
+      <div class="header-right">
+        <span class="status-dot online"></span>
+        <span class="status-text">在线</span>
+      </div>
     </div>
 
-    <!-- 搜索栏 -->
-    <div class="search-bar">
-      <div class="search-input-wrapper">
-        <v-icon size="20" color="#999">mdi-magnify</v-icon>
+    <!-- 聊天消息区域 -->
+    <div class="chat-container">
+      <!-- 聊天记录 -->
+      <div class="chat-messages" ref="messagesContainer">
+        <!-- 系统消息 -->
+        <div class="system-message">
+          <span>您好！我是成家客服，很高兴为您服务😊</span>
+        </div>
+
+        <!-- 用户消息 -->
+        <div 
+          v-for="(message, index) in userMessages" 
+          :key="'user-' + index"
+          class="message-item user-message"
+        >
+          <div class="message-bubble">{{ message.text }}</div>
+          <div class="message-time">{{ formatTime(message.timestamp) }}</div>
+        </div>
+
+        <!-- 客服消息 -->
+        <div 
+          v-for="(message, index) in serviceMessages" 
+          :key="'service-' + index"
+          class="message-item service-message"
+        >
+          <div class="avatar">
+            <v-icon color="white">mdi-robot</v-icon>
+          </div>
+          <div class="message-content">
+            <div class="message-bubble">{{ message.text }}</div>
+            <div class="message-time">{{ formatTime(message.timestamp) }}</div>
+          </div>
+        </div>
+
+        <!-- 正在输入状态 -->
+        <div v-if="isTyping" class="message-item service-message typing">
+          <div class="avatar">
+            <v-icon color="white">mdi-robot</v-icon>
+          </div>
+          <div class="message-content">
+            <div class="typing-indicator">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 输入区域 -->
+    <div class="input-container">
+      <div class="input-wrapper">
         <input 
-          v-model="searchQuery" 
+          v-model="inputText" 
           type="text" 
-          placeholder="搜索问题关键词"
-          @keyup.enter="handleSearch"
+          placeholder="输入您的问题..."
+          @keyup.enter="sendMessage"
+          @input="checkInput"
         />
-      </div>
-    </div>
-
-    <!-- 常见问题分类 -->
-    <div class="faq-section">
-      <h3 class="section-title">常见问题</h3>
-      <div class="faq-grid">
-        <div 
-          v-for="item in faqCategories" 
-          :key="item.id"
-          class="faq-item"
-          @click="viewFaqDetail(item)"
+        <button 
+          class="send-btn" 
+          :disabled="!canSend"
+          @click="sendMessage"
         >
-          <v-icon size="24" :color="item.color">{{ item.icon }}</v-icon>
-          <span class="faq-name">{{ item.name }}</span>
-        </div>
+          <v-icon>mdi-send</v-icon>
+        </button>
       </div>
-    </div>
-
-    <!-- 热门问题列表 -->
-    <div class="hot-questions">
-      <h3 class="section-title">热门问题</h3>
-      <div class="question-list">
-        <div 
-          v-for="(question, index) in hotQuestions" 
-          :key="index"
-          class="question-item"
-          @click="viewQuestionDetail(question)"
-        >
-          <span class="question-text">{{ question.title }}</span>
-          <v-icon size="18" color="#ccc">mdi-chevron-right</v-icon>
-        </div>
-      </div>
-    </div>
-
-    <!-- 在线客服入口 -->
-    <div class="online-service">
-      <h3 class="section-title">在线客服</h3>
-      <div class="service-cards">
-        <div class="service-card" @click="startOnlineChat">
-          <div class="service-icon">
-            <v-icon size="32" color="#4CAF50">mdi-message-text</v-icon>
-          </div>
-          <div class="service-info">
-            <span class="service-name">在线客服</span>
-            <span class="service-status">
-              <span class="status-dot online"></span>
-              在线
-            </span>
-          </div>
-          <v-icon size="20" color="#ccc">mdi-chevron-right</v-icon>
-        </div>
-
-        <div class="service-card" @click="callHotline">
-          <div class="service-icon">
-            <v-icon size="32" color="#FF6B9D">mdi-phone</v-icon>
-          </div>
-          <div class="service-info">
-            <span class="service-name">客服热线</span>
-            <span class="service-desc">400-XXX-XXXX</span>
-          </div>
-          <v-icon size="20" color="#ccc">mdi-chevron-right</v-icon>
-        </div>
-
-        <div class="service-card" @click="sendEmail">
-          <div class="service-icon">
-            <v-icon size="32" color="#2196F3">mdi-email</v-icon>
-          </div>
-          <div class="service-info">
-            <span class="service-name">邮箱反馈</span>
-            <span class="service-desc">qingteng@wepie.com</span>
-          </div>
-          <v-icon size="20" color="#ccc">mdi-chevron-right</v-icon>
-        </div>
-      </div>
-    </div>
-
-    <!-- 意见反馈 -->
-    <div class="feedback-section">
-      <button class="feedback-btn" @click="goToFeedback">
-        <v-icon size="20" color="#666">mdi-pencil-box-outline</v-icon>
-        <span>意见反馈</span>
-        <v-icon size="18" color="#ccc">mdi-chevron-right</v-icon>
-      </button>
-    </div>
-
-    <!-- 服务时间说明 -->
-    <div class="service-time">
-      <p>客服服务时间：工作日 9:00-18:00</p>
-      <p>非工作时间请留言，我们会尽快回复</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const searchQuery = ref('')
 
-// FAQ 分类
-const faqCategories = ref([
-  { id: 1, name: '账号问题', icon: 'mdi-account-circle', color: '#4CAF50' },
-  { id: 2, name: '认证相关', icon: 'mdi-shield-check', color: '#2196F3' },
-  { id: 3, name: '充值提现', icon: 'mdi-cash-multiple', color: '#FF9800' },
-  { id: 4, name: '匹配推荐', icon: 'mdi-heart', color: '#FF6B9D' },
-  { id: 5, name: '消息聊天', icon: 'mdi-message', color: '#9C27B0' },
-  { id: 6, name: '隐私安全', icon: 'mdi-lock', color: '#607D8B' },
-  { id: 7, name: '举报投诉', icon: 'mdi-alert-circle', color: '#F44336' },
-  { id: 8, name: '其他问题', icon: 'mdi-help-circle', color: '#00BCD4' },
-])
+// 聊天相关数据
+const userMessages = ref<any[]>([])
+const serviceMessages = ref<any[]>([])
+const inputText = ref('')
+const isTyping = ref(false)
+const canSend = ref(false)
+const messagesContainer = ref<HTMLElement | null>(null)
 
-// 热门问题
-const hotQuestions = ref([
-  { title: '如何修改个人资料？', category: '账号问题' },
-  { title: '实名认证失败怎么办？', category: '认证相关' },
-  { title: '成家币如何充值？', category: '充值提现' },
-  { title: '如何举报不良用户？', category: '举报投诉' },
-  { title: '匹配推荐不精准怎么办？', category: '匹配推荐' },
-  { title: '如何注销账号？', category: '账号问题' },
-  { title: '聊天消息发送失败？', category: '消息聊天' },
-  { title: '如何设置隐私权限？', category: '隐私安全' },
-])
+// 模拟回复数据
+const replyTemplates = [
+  { text: '您好！请问您有什么问题需要帮助？', delay: 1000 },
+  { text: '我来帮您解决这个问题😊', delay: 1500 },
+  { text: '您的问题已经记录，我们会尽快处理。', delay: 1200 },
+  { text: '感谢您的反馈！我们会持续优化服务。', delay: 900 },
+  { text: '这个问题很常见，您可以尝试...', delay: 1300 },
+  { text: '我需要查看一下相关信息，请稍等。', delay: 1800 },
+]
+
+// 格式化时间
+const formatTime = (timestamp: number) => {
+  const date = new Date(timestamp)
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${hours}:${minutes}`
+}
 
 // 返回
 const goBack = () => {
   router.back()
 }
 
-// 搜索
-const handleSearch = () => {
-  if (searchQuery.value.trim()) {
-    console.log('搜索:', searchQuery.value)
-    // TODO: 实现搜索功能
+// 检查输入状态
+const checkInput = () => {
+  canSend.value = inputText.value.trim().length > 0
+}
+
+// 发送消息
+const sendMessage = () => {
+  if (!canSend.value) return
+
+  const newMessage = {
+    text: inputText.value.trim(),
+    timestamp: Date.now()
   }
+
+  userMessages.value.push(newMessage)
+  inputText.value = ''
+  canSend.value = false
+
+  // 滚动到底部
+  scrollToBottom()
+
+  // 模拟客服回复
+  simulateReply()
 }
 
-// 查看 FAQ 详情
-const viewFaqDetail = (item: any) => {
-  console.log('查看 FAQ:', item.name)
-  // TODO: 跳转到 FAQ 详情页
+// 模拟客服回复
+const simulateReply = () => {
+  isTyping.value = true
+
+  // 随机选择一个回复模板
+  const randomReply = replyTemplates[Math.floor(Math.random() * replyTemplates.length)]
+  
+  setTimeout(() => {
+    isTyping.value = false
+    
+    const serviceMessage = {
+      text: randomReply.text,
+      timestamp: Date.now()
+    }
+    
+    serviceMessages.value.push(serviceMessage)
+    scrollToBottom()
+  }, randomReply.delay)
 }
 
-// 查看问题详情
-const viewQuestionDetail = (question: any) => {
-  console.log('查看问题:', question.title)
-  // TODO: 跳转到问题详情页
+// 滚动到底部
+const scrollToBottom = () => {
+  setTimeout(() => {
+    if (messagesContainer.value) {
+      messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+    }
+  }, 100)
 }
 
-// 开始在线聊天
-const startOnlineChat = () => {
-  console.log('开始在线客服聊天')
-  // TODO: 接入在线客服系统
-}
+// 页面加载时自动滚动到底部
+onMounted(() => {
+  scrollToBottom()
+})
 
-// 拨打热线
-const callHotline = () => {
-  window.location.href = 'tel:400-XXX-XXXX'
-}
-
-// 发送邮件
-const sendEmail = () => {
-  window.location.href = 'mailto:qingteng@wepie.com'
-}
-
-// 去意见反馈
-const goToFeedback = () => {
-  router.push('/feedback-box')
-}
+// 监听消息变化自动滚动
+watch([userMessages, serviceMessages, isTyping], () => {
+  scrollToBottom()
+})
 </script>
 
 <style scoped>
 .customer-service {
   min-height: 100vh;
   background: #f5f5f5;
-  padding-bottom: 20px;
+  display: flex;
+  flex-direction: column;
 }
 
 /* 顶部导航 */
@@ -205,9 +201,6 @@ const goToFeedback = () => {
   justify-content: space-between;
   padding: 12px 16px;
   background: white;
-  position: sticky;
-  top: 0;
-  z-index: 100;
   border-bottom: 1px solid #f0f0f0;
 }
 
@@ -227,171 +220,12 @@ const goToFeedback = () => {
   font-size: 17px;
   font-weight: 600;
   color: #333;
-  text-align: center;
-  flex: 1;
 }
 
 .header-right {
-  width: 36px;
-}
-
-/* 搜索栏 */
-.search-bar {
-  padding: 12px 16px;
-  background: white;
-}
-
-.search-input-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: #f5f5f5;
-  border-radius: 20px;
-}
-
-.search-input-wrapper input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  font-size: 14px;
-  color: #333;
-  outline: none;
-}
-
-.search-input-wrapper input::placeholder {
-  color: #999;
-}
-
-/* 常见问题分类 */
-.faq-section {
-  background: white;
-  padding: 16px;
-  margin-bottom: 12px;
-}
-
-.section-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 16px;
-}
-
-.faq-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.faq-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border-radius: 8px;
-}
-
-.faq-item:active {
-  background: #f5f5f5;
-}
-
-.faq-name {
-  font-size: 12px;
-  color: #666;
-  text-align: center;
-}
-
-/* 热门问题 */
-.hot-questions {
-  background: white;
-  padding: 16px;
-  margin-bottom: 12px;
-}
-
-.question-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.question-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 0;
-  border-bottom: 1px solid #f5f5f5;
-  cursor: pointer;
-}
-
-.question-item:last-child {
-  border-bottom: none;
-}
-
-.question-text {
-  font-size: 14px;
-  color: #333;
-  flex: 1;
-}
-
-/* 在线客服 */
-.online-service {
-  background: white;
-  padding: 16px;
-  margin-bottom: 12px;
-}
-
-.service-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.service-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background: #f9f9f9;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.service-card:active {
-  background: #f0f0f0;
-}
-
-.service-icon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: white;
-  border-radius: 12px;
-}
-
-.service-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.service-name {
-  font-size: 15px;
-  font-weight: 500;
-  color: #333;
-}
-
-.service-status {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  color: #4CAF50;
 }
 
 .status-dot {
@@ -399,48 +233,239 @@ const goToFeedback = () => {
   height: 8px;
   border-radius: 50%;
   background: #4CAF50;
+  animation: pulse 2s infinite;
 }
 
-.service-desc {
-  font-size: 13px;
-  color: #999;
+.status-dot.online {
+  background: #4CAF50;
 }
 
-/* 意见反馈 */
-.feedback-section {
-  background: white;
+.status-text {
+  font-size: 12px;
+  color: #666;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* 聊天容器 */
+.chat-container {
+  flex: 1;
+  overflow: hidden;
+}
+
+.chat-messages {
+  height: 100%;
+  overflow-y: auto;
   padding: 16px;
+  background: #f5f5f5;
+}
+
+/* 消息样式 */
+.message-item {
+  display: flex;
+  margin-bottom: 12px;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 用户消息 */
+.user-message {
+  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* 客服消息 */
+.service-message {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #4CAF50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+.message-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* 消息气泡 */
+.message-bubble {
+  max-width: 70%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  word-wrap: break-word;
+  line-height: 1.4;
+  font-size: 14px;
+}
+
+.user-message .message-bubble {
+  background: #4CAF50;
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.service-message .message-bubble {
+  background: white;
+  color: #333;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* 消息时间 */
+.message-time {
+  font-size: 11px;
+  color: #999;
+  margin-top: 4px;
+  padding: 0 4px;
+}
+
+/* 系统消息 */
+.system-message {
+  text-align: center;
+  margin: 16px 0;
+  animation: fadeIn 0.3s ease;
+}
+
+.system-message span {
+  display: inline-block;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  font-size: 12px;
+  color: #666;
+}
+
+/* 正在输入状态 */
+.typing {
   margin-bottom: 12px;
 }
 
-.feedback-btn {
-  width: 100%;
+.typing-indicator {
+  display: flex;
+  gap: 4px;
+  padding: 12px 16px;
+  background: white;
+  border-radius: 16px;
+  border-bottom-left-radius: 4px;
+}
+
+.typing-indicator span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ccc;
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.typing-indicator span:nth-child(1) {
+  animation-delay: -0.32s;
+}
+
+.typing-indicator span:nth-child(2) {
+  animation-delay: -0.16s;
+}
+
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: scale(0);
+  }
+  40% {
+    transform: scale(1);
+  }
+}
+
+/* 输入区域 */
+.input-container {
+  padding: 12px 16px;
+  background: white;
+  border-top: 1px solid #f0f0f0;
+}
+
+.input-wrapper {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: #f9f9f9;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
+  gap: 8px;
+  padding: 8px;
+  background: #f5f5f5;
+  border-radius: 24px;
 }
 
-.feedback-btn span {
+.input-wrapper input {
   flex: 1;
-  font-size: 15px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
   color: #333;
-  text-align: left;
+  outline: none;
+  padding: 8px 12px;
 }
 
-/* 服务时间 */
-.service-time {
-  padding: 16px;
-  text-align: center;
-}
-
-.service-time p {
-  font-size: 12px;
+.input-wrapper input::placeholder {
   color: #999;
-  margin: 4px 0;
+}
+
+.send-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #4CAF50;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.send-btn:hover:not(:disabled) {
+  background: #45a049;
+}
+
+.send-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+/* 滚动条样式 */
+.chat-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.chat-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-messages::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+}
+
+.chat-messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.3);
 }
 </style>

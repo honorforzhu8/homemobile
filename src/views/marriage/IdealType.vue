@@ -28,20 +28,6 @@
       <div class="ideal-footer"></div>
     </div>
     <div v-else class="ideal-filter-results">
-      <div class="filter-conditions-bar">
-        <div class="filter-conditions">
-          <span class="condition-tag location">📍{{ idealTypeLocation }}</span>
-          <span class="condition-tag age">{{ idealTypeAgeRange }}</span>
-          <span v-for="tag in idealTypeTags" :key="tag" class="condition-tag">{{ tag }}</span>
-        </div>
-        <button class="reselect-btn" @click="hasSelectedIdealType = false; onSelectIdealType()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-          </svg>
-          修改
-        </button>
-      </div>
       <div class="ideal-results-list">
         <div
           v-for="(user, index) in filteredUsers"
@@ -50,7 +36,7 @@
           @click="viewUserDetail(user)"
         >
           <div class="result-card-header">
-            <div class="avatar-wrapper">
+            <div class="avatar-wrapper" @click.stop="$emit('openCoinRecharge')">
               <img :src="user.avatar" class="result-avatar" :alt="user.nickname" />
               <div class="avatar-overlay"></div>
             </div>
@@ -108,6 +94,8 @@ const idealTypeLocation = ref('广州')
 const idealTypeAgeRange = ref('22岁-27岁')
 const filteredUsers = ref<FilteredUser[]>([])
 const showIdealTypeModal = ref(false)
+
+
 
 const onSelectIdealType = () => {
   showIdealTypeModal.value = true
@@ -261,63 +249,6 @@ const viewUserDetail = (user: FilteredUser) => {
   display: none;
 }
 
-.filter-conditions-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 12px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
-
-.filter-conditions {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.condition-tag {
-  padding: 6px 12px;
-  background: #fff5f2;
-  border: 1px solid #ffd9c9;
-  border-radius: 16px;
-  font-size: 13px;
-  color: #8b4557;
-}
-
-.condition-tag.location {
-  background: #e8f5e9;
-  border-color: #a5d6a7;
-  color: #2e7d32;
-}
-
-.condition-tag.age {
-  background: #fff3e0;
-  border-color: #ffcc80;
-  color: #ef6c00;
-}
-
-.reselect-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
-  background: #f5f5f5;
-  border: none;
-  border-radius: 8px;
-  font-size: 13px;
-  color: #666;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.reselect-btn:active {
-  background: #e0e0e0;
-}
-
 .ideal-results-list {
   display: flex;
   flex-direction: column;
@@ -357,6 +288,7 @@ const viewUserDetail = (user: FilteredUser) => {
   height: 100%;
   border-radius: 12px;
   object-fit: cover;
+  filter: blur(8px);
 }
 
 .avatar-overlay {

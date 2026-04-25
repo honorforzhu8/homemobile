@@ -140,7 +140,7 @@ function handleMenuClick(item: string) {
 
   switch (item) {
     case '成家':
-      router.push('/matching')
+      router.push('/')
       break
     case '择业':
       router.push('/career-tab')

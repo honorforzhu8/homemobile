@@ -17,7 +17,7 @@
     <div class="check-in-content">
       <!-- 标题 -->
       <div class="check-in-title">
-        签到领爱心值，您已经连续签到<span class="highlight">{{ consecutiveDays }}</span>天
+        签到领成家币，您已经连续签到<span class="highlight">{{ consecutiveDays }}</span>天
       </div>
 
       <!-- 签到天数奖励 -->
@@ -91,7 +91,7 @@ const handleCheckIn = () => {
   // 模拟签到成功
   hasCheckedIn.value = true
   consecutiveDays.value += 1
-  showToast(`签到成功！获得 +${rewards[0].value} 爱心值 🎉`)
+  showToast(`签到成功！获得 +${rewards[0].value} 成家币 🎉`)
 
   // TODO: 调用后端API保存签到状态
 }

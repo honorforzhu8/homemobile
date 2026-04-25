@@ -31,11 +31,18 @@
       </div>
     </div>
 
-    <!-- 脚印图标和搜索图标 - 仅在理想型页面上方显示 -->
-    <div v-if="activeTab === 'search' && activeFamilySubMenu === 'ideal'" class="footprint-and-search">
+    <!-- 脚印图标、筛选图标和搜索图标 - 仅在理想型页面上方显示 -->
+    <div v-if="(activeTab === 'search' && activeFamilySubMenu === 'ideal') || activeTab === 'ideal'" class="footprint-and-search">
       <div class="footprint-above" @click="router.push('/ideal-history')">
         <div class="footprint-icon-wrapper">
           <FootprintIcon />
+        </div>
+      </div>
+      <div class="filter-above" @click="onFilterClick">
+        <div class="filter-icon-wrapper">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
         </div>
       </div>
       <div class="search-above" @click="onSearchClick">
@@ -60,6 +67,7 @@
         >
           {{ menu.label }}
           <span v-if="menu.key === 'fate' && remainingRejectCount > 0" class="menu-badge">{{ remainingRejectCount }}</span>
+          <span v-if="menu.key === 'recentViewers' && recentViewersCount > 0" class="menu-badge">{{ recentViewersCount }}</span>
         </div>
       </div>
     </div>
@@ -154,6 +162,12 @@
       v-model="showIdealTypeSearchModal"
       @search="onIdealTypeSearch"
     />
+    
+    <!-- 理想型筛选弹窗 -->
+    <IdealTypeFilterModal
+      v-model="showIdealTypeFilterModal"
+      @confirm="handleIdealTypeFilterConfirm"
+    />
 
   </div>
 </template>
@@ -169,6 +183,7 @@ import CoinRechargeModal from '@/components/CoinRechargeModal.vue'
 import VipMembershipModal from '@/components/VipMembershipModal.vue'
 import WhisperModal from '@/components/WhisperModal.vue'
 import IdealTypeSearchModal from '@/components/IdealTypeSearchModal.vue'
+import IdealTypeFilterModal from '@/components/IdealTypeFilterModal.vue'
 import Featured from './Featured.vue'
 import IdealType from './IdealType.vue'
 import SoulTest from './SoulTest.vue'
@@ -206,6 +221,9 @@ const fateCardRef = ref<InstanceType<typeof FateCard> | null>(null)
 // 剩余不喜欢次数（徽章显示）
 const remainingRejectCount = ref(3)
 
+// 最近看过我的人数（徽章显示）
+const recentViewersCount = ref(2)
+
 // 认证状态
 const isAuthenticated = ref(false)
 
@@ -221,6 +239,8 @@ const whisperTargetUser = ref<any>(null)
 
 // 理想型搜索弹窗状态
 const showIdealTypeSearchModal = ref(false)
+// 理想型筛选弹窗状态
+const showIdealTypeFilterModal = ref(false)
 
 const showHistoryBtn = computed(() => activeTab.value === 'search' && (activeFamilySubMenu.value === 'fate' && fateViewMode.value === 'card' || activeFamilySubMenu.value === 'featured'))
 const showSettingsBtn = computed(() => activeTab.value === 'search' && activeFamilySubMenu.value === 'fate' && fateViewMode.value === 'card')
@@ -319,6 +339,17 @@ const onPublish = () => {
   router.push('/community?publish=true')
 }
 
+const onFilterClick = () => {
+  // 如果已经在理想型页面，则显示筛选模态框
+  if ((activeTab.value === 'search' && activeFamilySubMenu.value === 'ideal') || activeTab.value === 'ideal') {
+    showIdealTypeFilterModal.value = true
+  } 
+  // 如果不在理想型页面，则跳转到理想型页面并自动显示筛选模态框
+  else {
+    router.push({ path: '/home', query: { tab: 'search', subMenu: 'ideal', showFilter: 'true' } })
+  }
+}
+
 const onSearchClick = () => {
   // 在理想型页面时显示搜索弹窗
   if (activeFamilySubMenu.value === 'ideal') {
@@ -329,6 +360,14 @@ const onSearchClick = () => {
 }
 
 // 理想型搜索处理
+const handleIdealTypeFilterConfirm = (tags: string[], location: string, age: string) => {
+  // 确保用户正在查看理想型页面
+  activeFamilySubMenu.value = 'ideal'
+  
+  // 这里可以添加筛选条件的存储逻辑，或者直接显示提示
+  showToast(`已为您找到符合条件的理想型人选`)
+}
+
 const onIdealTypeSearch = (keyword: string) => {
   // 跳转到search页面，携带搜索关键词
   router.push({ path: '/search', query: { keyword } })
@@ -342,9 +381,11 @@ onMounted(() => {
     activeFamilySubMenu.value = subMenuParam
   }
   
-  // 处理 tab 参数（兼容旧路由）
+  // 处理 tab 参数
   const tabParam = route.query.tab as string
-  if (tabParam === 'featured') {
+  if (tabParam === 'search') {
+    activeTab.value = 'search'
+  } else if (tabParam === 'featured') {
     activeFamilySubMenu.value = 'featured'
   }
   
@@ -352,6 +393,12 @@ onMounted(() => {
   const viewParam = route.query.view as string
   if (viewParam === 'waiting' && activeFamilySubMenu.value === 'fate') {
     fateViewMode.value = 'waiting'
+  }
+  
+  // 检查是否需要自动显示筛选模态框
+  const showFilterParam = route.query.showFilter as string
+  if (showFilterParam === 'true' && ((activeTab.value === 'search' && activeFamilySubMenu.value === 'ideal') || activeTab.value === 'ideal')) {
+    showIdealTypeFilterModal.value = true
   }
 })
 </script>
@@ -393,6 +440,17 @@ onMounted(() => {
   width: 24px;
   height: 24px;
   color: #ff6b9d;
+}
+
+/* 筛选图标 - 在子菜单上方 */
+.filter-above {
+  cursor: pointer;
+}
+
+.filter-icon-wrapper {
+  width: 24px;
+  height: 24px;
+  color: #666;
 }
 
 /* 搜索图标 - 在子菜单上方 */

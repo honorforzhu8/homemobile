@@ -99,63 +99,21 @@
           <div class="text-h6 font-weight-bold text-white">成家会员</div>
           <div class="text-caption text-white text-opacity-80">助你脱单快人一步</div>
         </div>
-        <v-icon color="white" size="small">mdi-chevron-right</v-icon>
+        <v-icon color="white" size="small" @click.stop="goToVipImageView">mdi-chevron-right</v-icon>
       </div>
-    </v-card>
-
-    <!-- 藤宝脱单秘籍 -->
-    <v-card class="mx-4 mt-4" flat>
-      <v-card-item class="pb-2">
-        <template #prepend>
-          <v-icon color="primary">mdi-book-open-variant</v-icon>
-        </template>
-        <v-card-title class="text-subtitle-1">亲宝脱单秘籍</v-card-title>
-        <template #append>
-          <v-btn variant="text" size="small" color="primary" @click="showDatingTipsModal = true">
-            查看更多
-            <v-icon end>mdi-chevron-right</v-icon>
-          </v-btn>
-        </template>
-      </v-card-item>
-
-      <!-- 完成四重认证卡片：仅认证数不足时显示 -->
-      <v-card
-        v-if="!currentUser || (currentUser.certifications?.filter(c => c.done).length || 0) < 4"
-        class="mx-4 mb-4 bg-amber-lighten-5"
-        flat
-      >
-        <v-card-item>
-          <template #prepend>
-            <v-avatar color="warning" size="40">
-              <v-icon color="white">mdi-emoticon-happy-outline</v-icon>
-            </v-avatar>
-          </template>
-          <v-card-title class="text-subtitle-2">完成四重认证</v-card-title>
-          <v-card-subtitle>可以和喜欢的嘉宾聊天</v-card-subtitle>
-          <template #append>
-            <v-btn
-              color="warning"
-              variant="flat"
-              size="small"
-              rounded="lg"
-              @click="goToVerify"
-            >
-              去完成
-            </v-btn>
-          </template>
-        </v-card-item>
-      </v-card>
     </v-card>
 
     <!-- 功能菜单列表 -->
     <v-list class="mx-4 mt-4 rounded-lg" lines="one">
-      <v-list-item link to="/vip-membership">
+
+
+      <v-list-item link to="/coin-recharge">
         <template #prepend>
-          <v-avatar color="amber-lighten-4" size="36">
-            <v-icon color="amber-darken-2">mdi-currency-usd-circle</v-icon>
+          <v-avatar color="green-lighten-4" size="36">
+            <v-icon color="green-darken-2">mdi-currency-usd-circle</v-icon>
           </v-avatar>
         </template>
-        <v-list-item-title>VIP会员</v-list-item-title>
+        <v-list-item-title>成家币</v-list-item-title>
         <template #append>
           <v-icon size="small" color="grey">mdi-chevron-right</v-icon>
         </template>
@@ -170,7 +128,7 @@
             <v-icon color="orange-darken-2">mdi-calendar-check</v-icon>
           </v-avatar>
         </template>
-        <v-list-item-title>每日签到</v-list-item-title>
+        <v-list-item-title>福利中心</v-list-item-title>
         <template #append>
           <span v-if="!hasCheckedIn" class="text-caption text-orange-darken-1 font-weight-medium mr-1">+5成家币</span>
           <span v-else class="text-caption text-grey mr-1">已签到</span>
@@ -272,9 +230,6 @@
 
     <!-- VIP会员开通弹窗 -->
     <VipModal v-model="showVipModal" />
-
-    <!-- 藤宝脱单秘籍弹窗 -->
-    <DatingTipsModal v-model="showDatingTipsModal" />
   </div>
 </template>
 
@@ -284,7 +239,6 @@ import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useToast } from '@/utils/toast'
 import VipModal from '@/components/VipModal.vue'
-import DatingTipsModal from '@/components/DatingTipsModal.vue'
 import { useCurrentUser } from '@/composables/useCurrentUser'
 
 const appStore = useAppStore()
@@ -296,9 +250,6 @@ const { currentUser, baseInfo, statsData, statsLoading, isLoading } = useCurrent
 
 // VIP弹窗控制
 const showVipModal = ref(false)
-
-// 藤宝脱单秘籍弹窗控制
-const showDatingTipsModal = ref(false)
 
 // 签到状态
 const hasCheckedIn = ref(false) // 是否已签到
@@ -362,6 +313,10 @@ const goToBoost = () => {
 
 const goToVip = () => {
   router.push('/vip-membership')
+}
+
+const goToVipImageView = () => {
+  router.push('/vip-image-view')
 }
 
 const goToRecentViewers = () => {

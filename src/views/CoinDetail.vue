@@ -6,9 +6,7 @@
         <v-icon icon="mdi-chevron-left" size="28" color="#333"></v-icon>
       </div>
       <div class="page-title">成家币明细</div>
-      <div class="help-btn" @click="showHelp">
-        <v-icon icon="mdi-help-circle-outline" size="24" color="#666"></v-icon>
-      </div>
+      <div class="help-btn"></div>
     </div>
 
     <!-- 标签页切换 -->
@@ -69,33 +67,45 @@ const activeTab = ref('all')
 // 明细记录数据
 const records = [
   {
-    title: '获取成家币',
-    time: '2026年02月24日 11:20',
-    amount: 34,
-    type: 'income',
+    title: '身份卡',
+    time: '2026年04月03日 15:31',
+    amount: 100,
+    type: 'expense',
   },
   {
-    title: '充值获得',
-    time: '2026年02月20日 15:30',
+    title: '身份卡',
+    time: '2026年04月03日 15:23',
+    amount: 100,
+    type: 'expense',
+  },
+  {
+    title: '送悄悄话-给柠檬茶一',
+    time: '2026年04月03日 11:51',
+    amount: 100,
+    type: 'expense',
+  },
+  {
+    title: '消耗成家币',
+    time: '2026年04月03日 11:42',
+    amount: 200,
+    type: 'expense',
+  },
+  {
+    title: '充值',
+    time: '2026年04月03日 11:42',
     amount: 500,
     type: 'income',
   },
   {
-    title: '解锁访客',
-    time: '2026年02月18日 09:15',
-    amount: 10,
+    title: '解锁合拍的人',
+    time: '2026年03月27日 15:12',
+    amount: 30,
     type: 'expense',
   },
   {
-    title: '送悄悄话',
-    time: '2026年02月15日 20:45',
-    amount: 5,
-    type: 'expense',
-  },
-  {
-    title: '每日签到奖励',
-    time: '2026年02月10日 08:00',
-    amount: 2,
+    title: '获取成家币',
+    time: '2026年02月24日 11:20',
+    amount: 34,
     type: 'income',
   },
 ]

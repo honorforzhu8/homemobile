@@ -371,6 +371,27 @@ const hideTip = () => {
 
 // ==================== 分享数据接收 ====================
 onMounted(() => {
+  // 加载草稿列表
+  loadDraftsFromStorage()
+  
+  // 检查是否有从草稿箱传来的草稿数据
+  const tempDraft = sessionStorage.getItem('temp_draft')
+  if (tempDraft) {
+    try {
+      const draft = JSON.parse(tempDraft)
+      content.value = draft.content
+      images.value = [...draft.images]
+      videos.value = [...draft.videos]
+      selectedTopics.value = [...draft.topics]
+      currentPrivacy.value = draft.privacy
+      sessionStorage.removeItem('temp_draft')
+      nextTick(() => adjustHeight())
+    } catch (e) {
+      console.error('加载草稿失败', e)
+    }
+    return
+  }
+  
   // 接收MBTI报告分享数据
   if (route.query.shareType === 'mbti') {
     const mbtiType = route.query.mbtiType || 'INTJ'
@@ -393,6 +414,94 @@ onMounted(() => {
     nextTick(() => adjustHeight())
   }
 })
+
+// ==================== 草稿箱 ====================
+interface DraftItem {
+  id: string
+  content: string
+  images: string[]
+  videos: { url: string; thumbnail: string }[]
+  topics: { id: number; name: string }[]
+  privacy: { label: string; value: string; icon: string }
+  time: number
+}
+
+const drafts = ref<DraftItem[]>([])
+
+// 从 localStorage 加载草稿
+const loadDraftsFromStorage = () => {
+  try {
+    const saved = localStorage.getItem('publish_drafts')
+    if (saved) {
+      drafts.value = JSON.parse(saved)
+    }
+  } catch (e) {
+    console.error('加载草稿失败', e)
+  }
+}
+
+// 保存草稿
+const saveDraft = () => {
+  if (!content.value.trim() && images.value.length === 0 && videos.value.length === 0) {
+    alert('没有内容可保存')
+    return
+  }
+  
+  const newDraft = {
+    id: Date.now().toString(),
+    content: content.value,
+    images: [...images.value],
+    videos: [...videos.value],
+    topics: [...selectedTopics.value],
+    privacy: currentPrivacy.value,
+    time: Date.now()
+  }
+  
+  drafts.value.unshift(newDraft)
+  localStorage.setItem('publish_drafts', JSON.stringify(drafts.value))
+  alert('草稿已保存')
+}
+
+// 加载草稿到编辑器
+const loadDraft = (draft: DraftItem) => {
+  content.value = draft.content
+  images.value = [...draft.images]
+  videos.value = [...draft.videos]
+  selectedTopics.value = [...draft.topics]
+  currentPrivacy.value = draft.privacy
+  showDraftModal.value = false
+  nextTick(() => adjustHeight())
+}
+
+// 删除草稿
+const deleteDraft = (index: number) => {
+  if (confirm('确定删除这条草稿吗？')) {
+    drafts.value.splice(index, 1)
+    localStorage.setItem('publish_drafts', JSON.stringify(drafts.value))
+  }
+}
+
+// 格式化时间
+const formatTime = (timestamp: number) => {
+  const date = new Date(timestamp)
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+  
+  if (days === 0) {
+    const hours = Math.floor(diff / (1000 * 60 * 60))
+    if (hours === 0) {
+      const minutes = Math.floor(diff / (1000 * 60))
+      return minutes === 0 ? '刚刚' : `${minutes}分钟前`
+    }
+    return `${hours}小时前`
+  } else if (days === 1) {
+    return '昨天'
+  } else if (days < 7) {
+    return `${days}天前`
+  }
+  return `${date.getMonth() + 1}月${date.getDate()}日`
+}
 
 // 生成MBTI报告SVG图片
 const generateMbtiReportSvg = (mbtiType: string) => {
@@ -1460,4 +1569,12 @@ const closeAllModals = () => {
 .slide-right-leave-to {
   transform: translateX(100%);
 }
+
+/* ========== 顶部导航栏按钮组 ========== */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 </style>
