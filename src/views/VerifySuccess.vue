@@ -53,7 +53,7 @@
         </div>
       </div>
 
-      <button class="back-home-btn" @click="router.push('/home')">
+      <button class="back-home-btn" @click="router.push('/')">
         进入首页
       </button>
     </div>

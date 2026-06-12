@@ -66,7 +66,7 @@ const suggestedTopics = ['今日心情', '找搭子', '诚意交友', '生活分
 
 const canPublish = computed(() => content.value.trim().length > 0 || images.value.length > 0)
 
-const goBack = () => router.back()
+const goBack = () => router.push('/community')
 
 const showToast = (msg: string) => {
   console.log('Toast:', msg)

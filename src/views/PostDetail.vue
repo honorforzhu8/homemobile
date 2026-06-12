@@ -7,21 +7,9 @@
           <path d="M19 12H5M12 19l-7-7 7-7"/>
         </svg>
       </button>
-      <div class="header-user" v-if="post">
-        <img :src="post.avatar" class="header-avatar" />
-        <div class="header-info">
-          <span class="header-name">{{ post.nickname }}</span>
-          <span v-if="post.gender" class="gender-icon">
-            <svg width="14" height="14" viewBox="0 0 24 24" :fill="post.gender === 'female' ? '#ff6b9d' : '#4a90d9'">
-              <path v-if="post.gender === 'female'" d="M12 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm-2 4v4h4v-4h-4z"/>
-              <path v-else d="M12 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6-4h2v2h-2v-2z"/>
-            </svg>
-          </span>
-        </div>
-      </div>
-      <button 
-        class="follow-btn" 
-        :class="{ following: post?.isFollowing }" 
+      <button
+        class="follow-btn"
+        :class="{ following: post?.isFollowing }"
         :disabled="isFollowing"
         @click="handleToggleFollow"
       >
@@ -41,23 +29,59 @@
       <button @click="handleRefetch">重试</button>
     </div>
 
-    <!-- 帖子内容区域 -->
+    <!-- 帖子内容区域 - 精华帖卡片样式 -->
     <div v-else-if="post" class="post-content-area">
-      <!-- 帖子标题 -->
-      <div v-if="post.title" class="post-title">{{ post.title }}</div>
-
-      <!-- 帖子文字内容 -->
-      <div class="post-text">{{ post.content }}</div>
-
-      <!-- 帖子图片 -->
-      <div v-if="post.images?.length" class="post-images">
-        <div 
-          v-for="(img, index) in post.images" 
-          :key="index" 
-          class="post-image-wrapper"
-          :class="{ single: post.images.length === 1 }"
-        >
-          <img :src="img" class="post-image" @click="previewImage(index)" />
+      <div class="featured-post-card">
+        <!-- 头部信息 -->
+        <div class="featured-post-header">
+          <img :src="post.avatar" class="featured-post-avatar" />
+          <div class="featured-post-user">
+            <div class="featured-post-name">{{ post.nickname || post.author || '匿名用户' }}</div>
+            <div class="featured-post-meta">{{ post.identity || post.userTitle || post.meta || '' }}</div>
+          </div>
+          <span v-if="post.isEssence" class="essence-badge">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+            精华
+          </span>
+        </div>
+        <!-- 标题和内容 -->
+        <div v-if="post.title" class="featured-post-title">{{ post.title }}</div>
+        <div class="featured-post-content">{{ post.content ? post.content.replace(/@image:\S+/g, '') : '' }}</div>
+        <!-- 帖子图片 -->
+        <div v-if="post.images?.length" class="post-images">
+          <div 
+            v-for="(img, index) in post.images" 
+            :key="index" 
+            class="post-image-wrapper"
+            :class="{ single: post.images.length === 1 }"
+          >
+            <img :src="img" class="post-image" @click="previewImage(index)" />
+          </div>
+        </div>
+        <!-- 底部操作 -->
+        <div class="featured-post-actions">
+          <button class="featured-post-btn" @click="showToast('私信功能开发中')">
+            <span class="yo-icon-small">yo</span>
+            私信
+          </button>
+          <div class="featured-post-stats">
+            <span class="stat-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              </svg>
+              {{ post.comments || 0 }}
+            </span>
+            <span class="stat-item">
+              <div class="circle-icon small">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                </svg>
+              </div>
+              {{ post.likes || 0 }}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -325,12 +349,14 @@
 import { ref, computed, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useToast } from '@/utils/toast'
+import { useQueryClient } from '@tanstack/vue-query'
 import ReportModal from '@/components/ReportModal.vue'
 import { 
   usePost, 
   usePostDetail,
   type PostComment 
 } from '@/composables/usePost'
+import { fetchCareerPostDetail, type CareerPostDetail } from '@/api/careerPost'
 
 // ===== Props 定义 =====
 const props = defineProps<{
@@ -351,24 +377,143 @@ const postId = computed(() => {
 })
 
 // ===== Vue Query 全自动数据管理 =====
+// 判断是否为立业帖子（ID 范围 3001-3999）
+const isCareerPost = computed(() => postId.value >= 3001 && postId.value <= 3999)
+
+// 立业帖子数据
+const careerPostDetail = ref<CareerPostDetail | null>(null)
+const careerComments = ref<PostComment[]>([])
+const careerLikeUsers = ref<Array<{ avatar: string }>>([])
+const isCareerLoading = ref(false)
+const careerError = ref<Error | null>(null)
+
+// 普通帖子数据（使用 composable）
 const { 
-  post, 
-  comments, 
-  likeUsers, 
-  isLoading, 
-  error,
-  toggleLike, 
-  toggleFollow, 
-  submitComment, 
+  post: normalPost, 
+  comments: normalComments, 
+  likeUsers: normalLikeUsers,
+  isLoading: normalIsLoading,
+  error: normalError,
+  toggleLike,
+  toggleFollow,
+  submitComment,
   toggleCommentLike,
   isLiking,
   isFollowing,
   isSubmitting,
   isTogglingComment,
-} = usePost(postId)
+  refetch: refetchNormalPost
+} = usePost(postId.value > 0 ? postId.value : 0)
+
+// 获取立业帖子详情
+const fetchCareerPost = async () => {
+  if (!isCareerPost.value) return
+  
+  isCareerLoading.value = true
+  careerError.value = null
+  try {
+    const detail = await fetchCareerPostDetail(postId.value)
+    careerPostDetail.value = detail
+    
+    // 模拟评论数据（立业帖子暂时使用模拟数据）
+    careerComments.value = [
+      {
+        id: 3011,
+        userId: 10,
+        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop',
+        nickname: '职场新人',
+        gender: 'male',
+        userMeta: '25岁 · 产品经理',
+        content: '非常实用的择业建议，感谢分享！',
+        time: '2小时前',
+        likes: 12,
+        isLiked: false
+      },
+      {
+        id: 3012,
+        userId: 11,
+        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+        nickname: 'HR李姐',
+        gender: 'female',
+        userMeta: '30岁 · HR经理',
+        content: '作为HR，我觉得这篇文章写得很中肯',
+        time: '1小时前',
+        likes: 8,
+        isLiked: false
+      }
+    ]
+    
+    // 模拟点赞用户
+    careerLikeUsers.value = [
+      { avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&h=100&fit=crop' },
+      { avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop' },
+      { avatar: 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=100&h=100&fit=crop' }
+    ]
+  } catch (err) {
+    careerError.value = err as Error
+  } finally {
+    isCareerLoading.value = false
+  }
+}
+
+// 监听 postId 变化
+watch(() => postId.value, (newId) => {
+  if (newId >= 3001 && newId <= 3999) {
+    fetchCareerPost()
+  }
+}, { immediate: true })
+
+// 强制刷新：当 postId 变化时，清除缓存并重新获取数据
+watch(() => postId.value, (newId) => {
+  if (newId > 0 && !isCareerPost.value) {
+    // 清除 Vue Query 缓存
+    const queryClient = useQueryClient()
+    queryClient.invalidateQueries({ queryKey: ['post', 'detail', newId] })
+  }
+}, { immediate: true })
+
+// 根据帖子类型选择数据源
+const post = computed(() => {
+  if (isCareerPost.value) {
+    return careerPostDetail.value
+  }
+  return normalPost.value
+})
+
+const comments = computed(() => {
+  if (isCareerPost.value) {
+    return careerComments.value
+  }
+  return normalComments.value
+})
+
+const likeUsers = computed(() => {
+  if (isCareerPost.value) {
+    return careerLikeUsers.value
+  }
+  return normalLikeUsers.value
+})
+
+const isLoading = computed(() => {
+  if (isCareerPost.value) {
+    return isCareerLoading.value
+  }
+  return normalIsLoading.value
+})
+
+const error = computed(() => {
+  if (isCareerPost.value) {
+    return careerError.value
+  }
+  return normalError.value
+})
 
 // 用于刷新（重新获取数据）
-const { refetch } = usePostDetail(postId)
+const refetch = async () => {
+  if (isCareerPost.value) {
+    await fetchCareerPost()
+  }
+}
 
 const handleRefetch = () => {
   refetch()
@@ -430,10 +575,19 @@ const subRepliesMap = ref<Record<number, Array<{
 // ===== 事件处理 =====
 
 const goBack = () => {
-  // 对于婚恋理论实践帖子，返回时直接跳转回社区页面并明确选中标签
   const postId = Number(route.params.id)
+  const from = route.query.from as string | undefined
+  const careerSubTab = route.query.careerSubTab as string | undefined
+  // 对于婚恋理论实践帖子，返回时直接跳转回社区页面并明确选中标签
   if ((postId >= 31 && postId <= 35) || (postId >= 8001 && postId <= 8005)) {
     router.push('/community?topTab=local&subTab=marriageTheory')
+  }
+  // 对于立业模块帖子（择业 101+、高考志愿 1-8），返回到社区立业页面并恢复子标签
+  else if ((postId >= 1 && postId <= 8) || (postId >= 101 && postId <= 7999)) {
+    const backQuery = careerSubTab
+      ? `/community?topTab=career&careerSubTab=${careerSubTab}`
+      : '/community?topTab=career'
+    router.push(backQuery)
   } else {
     router.back()
   }
@@ -768,36 +922,6 @@ const previewImage = (index: number) => {
   cursor: pointer;
 }
 
-.header-user {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.header-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.header-info {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.header-info .gender-icon {
-  display: flex;
-  align-items: center;
-}
-
-.header-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: #333;
-}
-
 .follow-btn {
   padding: 6px 16px;
   background: white;
@@ -823,24 +947,129 @@ const previewImage = (index: number) => {
 
 /* 帖子内容区域 */
 .post-content-area {
-  background: white;
   padding: 16px;
 }
 
-.post-title {
+/* 精华帖卡片样式 */
+.featured-post-card {
+  border-radius: 16px;
+  padding: 20px;
+  color: #333;
+  margin-bottom: 16px;
+}
+
+.featured-post-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.featured-post-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+.featured-post-user {
+  flex: 1;
+}
+
+.featured-post-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.featured-post-meta {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.featured-post-card .essence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ff6b6b;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.featured-post-title {
   font-size: 18px;
   font-weight: 700;
-  color: #1a1a1a;
   margin-bottom: 12px;
   line-height: 1.4;
 }
 
-.post-text {
+.featured-post-content {
   font-size: 15px;
   line-height: 1.6;
-  color: #333;
-  margin-bottom: 12px;
+  opacity: 0.95;
+  margin-bottom: 16px;
   white-space: pre-wrap;
+}
+
+.featured-post-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.featured-post-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  padding: 6px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.featured-post-btn:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.yo-icon-small {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.featured-post-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.featured-post-stats .stat-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.featured-post-stats .circle-icon.small {
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .post-images {
@@ -853,7 +1082,11 @@ const previewImage = (index: number) => {
 .post-image-wrapper {
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 8px;
+}
+
+.featured-post-card .post-image-wrapper {
+  border-radius: 12px;
 }
 
 .post-image-wrapper.single {
@@ -872,8 +1105,9 @@ const previewImage = (index: number) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 12px;
-  border-top: 1px solid #f5f5f5;
+  padding: 12px 16px;
+  background: white;
+  border-radius: 12px;
 }
 
 .post-time {

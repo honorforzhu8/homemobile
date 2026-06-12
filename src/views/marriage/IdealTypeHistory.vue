@@ -6,7 +6,7 @@
         <v-btn
           variant="text"
           icon="mdi-arrow-left"
-          @click="router.push('/home?subMenu=ideal')"
+          @click="router.push('/?subMenu=ideal')"
           size="large"
           color="#fff"
         ></v-btn>

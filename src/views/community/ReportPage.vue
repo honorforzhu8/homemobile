@@ -68,7 +68,7 @@ const canSubmit = computed(() => {
   return true
 })
 
-const goBack = () => router.back()
+const goBack = () => router.push('/community')
 
 const showToast = (msg: string) => {
   console.log('Toast:', msg)

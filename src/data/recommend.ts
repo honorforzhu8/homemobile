@@ -92,7 +92,7 @@ export const postsData: Post[] = [
 /** 诚意贴数据 - 真诚交友 - ID 范围 2001-2999 */
 export const chengyiPostsData: ChengyiPost[] = [
   {
-    id: 2001, userId: 3, name: '阳光男孩',
+    id: 2001, userId: 3, name: '阳光男孩', nickname: '阳光男孩',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop',
     gender: 'male', isFollowing: false,
     meta: '29岁 · 杭州 · 互联网程序员 · 浙江大学',
@@ -105,7 +105,7 @@ export const chengyiPostsData: ChengyiPost[] = [
     activeStatus: '2小时前活跃', topic: { name: '💻 程序员' },
   },
   {
-    id: 2002, userId: 13, name: '秦腔老陕',
+    id: 2002, userId: 13, name: '秦腔老陕', nickname: '秦腔老陕',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop',
     gender: 'male', isFollowing: false,
     meta: '36岁 · 北京 · 陕西西安人 · 🏯',
@@ -115,7 +115,7 @@ export const chengyiPostsData: ChengyiPost[] = [
     activeStatus: '刚刚在线', topic: { name: '🏯 老乡交友' },
   },
   {
-    id: 2003, userId: 3, name: '阳光男孩',
+    id: 2003, userId: 3, name: '阳光男孩', nickname: '阳光男孩',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop',
     gender: 'male', isFollowing: false,
     meta: '29岁 · 杭州 · 互联网程序员 · 浙江大学',
@@ -128,7 +128,7 @@ export const chengyiPostsData: ChengyiPost[] = [
     activeStatus: '2小时前活跃', topic: { name: '💻 程序员' },
   },
   {
-    id: 2004, userId: 18, name: '深夜emo',
+    id: 2004, userId: 18, name: '深夜emo', nickname: '深夜emo',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop',
     gender: 'male', isFollowing: false,
     meta: '30岁 · 上海 · 树洞用户 · 🌙',
@@ -138,7 +138,7 @@ export const chengyiPostsData: ChengyiPost[] = [
     activeStatus: '1小时前活跃', topic: { name: '🌙 深夜树洞' },
   },
   {
-    id: 2005, userId: 20, name: '上交老学长',
+    id: 2005, userId: 20, name: '上交老学长', nickname: '上交老学长',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop',
     gender: 'male', isFollowing: false,
     meta: '33岁 · 上海 · AI+教育创业者 · 上海交大',

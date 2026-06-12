@@ -85,7 +85,7 @@
               <span class="attach-type">{{ attachmentMatch.user2Type }}</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="#999"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
             </div>
-            <p class="attach-desc clickable" @click="goToMbtiDetail(user2.id)">{{ attachmentMatch.user2Desc }}</p>
+            <p class="attach-desc clickable" @click="goToTest">{{ attachmentMatch.user2Desc }}</p>
           </div>
         </div>
       </div>
@@ -180,9 +180,9 @@ const mbtiMatch = computed(() => {
 // 依恋风格匹配
 const attachmentMatch = computed(() => ({
   user1Type: '焦虑型依恋',
-  user2Type: '安全型依恋',
+  user2Type: '还未参与测评',
   user1Desc: '你永远不用担心ta会不回你消息',
-  user2Desc: '懂得换位思考，充分尊重彼此的想法'
+  user2Desc: '请你完成测评，'
 }))
 
 // 大五人格匹配
@@ -195,7 +195,7 @@ const bigFiveMatch = computed(() => ({
 
 const goBack = () => router.back()
 
-const goToTest = () => router.push('/assessment/jung')
+const goToTest = () => router.push('/?tab=search&subMenu=soulTest')
 const goToMbtiDetail = (uid: number, theme?: string) => {
   const query = theme ? `?uid=${uid}&theme=${theme}` : `?uid=${uid}`
   router.push(`/mbti-detail${query}`)

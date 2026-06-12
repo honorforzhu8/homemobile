@@ -53,7 +53,7 @@ const { user } = useUserProfile(userId)
 const messageContent = ref('')
 const remainingCount = ref(1)
 
-const goBack = () => router.back()
+const goBack = () => router.push('/community')
 
 const showToast = (msg: string) => {
   console.log('Toast:', msg)

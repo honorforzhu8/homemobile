@@ -489,7 +489,7 @@ const handleScroll = () => {
   if (scrollTop > 200) {
     console.log('滚动超过200px，准备跳转到/home')
     hasRedirected.value = true
-    router.push('/home')
+    router.push('/')
   }
 }
 

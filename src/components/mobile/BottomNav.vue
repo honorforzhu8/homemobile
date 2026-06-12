@@ -4,30 +4,27 @@
     grow
     class="bottom-nav"
   >
-    <!-- 成家立业组合 -->
-    <div class="brand-group">
-      <!-- 成家 -->
-      <v-btn
-        :active="isActive('/community')"
-        to="/community"
-        class="nav-item brand-item"
-        :class="{ active: isActive('/community') }"
-        variant="text"
-      >
-        <span class="nav-text">成家</span>
-      </v-btn>
+    <!-- 千寻 -->
+    <v-btn
+      :active="isActive('/community')"
+      to="/community"
+      class="nav-item"
+      :class="{ active: isActive('/community') }"
+      variant="text"
+    >
+      <span class="nav-text">千寻</span>
+    </v-btn>
 
-      <!-- 立业 -->
-      <v-btn
-        :active="isActive('/career')"
-        to="/career"
-        class="nav-item brand-item"
-        :class="{ active: isActive('/career') }"
-        variant="text"
-      >
-        <span class="nav-text">立业</span>
-      </v-btn>
-    </div>
+    <!-- 心动 -->
+    <v-btn
+      :active="isActive('/career')"
+      to="/career"
+      class="nav-item"
+      :class="{ active: isActive('/career') }"
+      variant="text"
+    >
+      <span class="nav-text">心动</span>
+    </v-btn>
 
     <!-- 荐 -->
     <v-btn
@@ -54,7 +51,7 @@
       </span>
     </v-btn>
 
-    <!-- 更多 -->
+    <!-- 我的 -->
     <v-btn
       :active="isActive('/discover')"
       to="/discover"
@@ -63,7 +60,7 @@
       variant="text"
     >
       <span class="nav-text">
-        更多
+        我的
         <span class="badge-dot"></span>
       </span>
     </v-btn>
@@ -99,36 +96,6 @@ const isActive = (path: string) => {
   }
 }
 
-/* 成家立业组合容器 */
-.brand-group {
-  display: flex;
-  align-items: center;
-  background-color: #E8F4FD;
-  border-radius: 20px;
-  padding: 0 4px;
-  gap: 4px;
-}
-
-/* 成家立业品牌样式 - 清透晴空蓝 */
-.brand-item {
-  background-color: transparent !important;
-  color: #1A6FB5 !important;
-  padding: 6px 12px !important;
-  height: 46px !important;
-  border-radius: 16px !important;
-  transition: all 0.2s ease !important;
-
-  /* 选中态 - 深蓝色背景 */
-  &.active {
-    background-color: #B8DDF8 !important;
-  }
-
-  :deep(.v-btn__content) {
-    font-size: 14px;
-    font-weight: 500;
-  }
-}
-
 /* 基础菜单项样式 */
 .nav-item {
   color: #999999 !important;
@@ -151,8 +118,8 @@ const isActive = (path: string) => {
     background-color: rgba(0, 0, 0, 0.05) !important;
   }
 
-  /* 选中态（非品牌项） */
-  &.active:not(.brand-item) {
+  /* 选中态 */
+  &.active {
     background-color: rgba(0, 0, 0, 0.08) !important;
     color: #333333 !important;
   }

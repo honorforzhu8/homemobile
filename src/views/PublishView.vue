@@ -708,11 +708,11 @@ const canPublish = computed(() => content.value.trim().length > 0 || images.valu
 const handleSubmit = () => {
   if (!canPublish.value) return
   // TODO: 实际提交逻辑
-  router.back()
+  router.push('/community')
 }
 
 // ==================== 导航 ====================
-const goBack = () => router.back()
+const goBack = () => router.push('/community')
 
 const closeAllModals = () => {
   showPrivacyModal.value = false

@@ -8,72 +8,16 @@ const routes: RouteRecordRaw[] = [
     children: [
       {
         path: '',
-        component: () => import('@/views/Recommend.vue'),
+        name: 'Recommend',
+        component: () => import('@/views/marriage/MarriageLayout.vue'),
         meta: { title: '推荐', showBottomNav: true },
-        children: [
-          {
-            path: '',
-            name: 'Recommend',
-            component: () => import('@/views/recommend/HomeTab.vue'),
-            meta: { title: '成家', showBottomNav: true },
-          },
-          {
-            path: 'matching',
-            name: 'MatchingTab',
-            component: () => import('@/views/ConstructingPage.vue'),
-            meta: { title: '人工牵线', showBottomNav: true },
-          },
-          {
-            path: 'career-tab',
-            name: 'CareerTabPage',
-            component: () => import('@/views/recommend/CareerTab.vue'),
-            meta: { title: '择业', showBottomNav: true },
-          },
-          {
-            path: 'friend',
-            component: () => import('@/views/recommend/FriendLayout.vue'),
-            meta: { title: '朋友', showBottomNav: true },
-            children: [
-              {
-                path: '',
-                name: 'FriendDefault',
-                redirect: '/recommend/friend/mizhiyin',
-              },
-              {
-                path: 'mizhiyin',
-                name: 'Mizhiyin',
-                component: () => import('@/views/recommend/MizhiyinTab.vue'),
-                meta: { title: '觅知音', showBottomNav: true },
-              },
-              {
-                path: 'yueyu',
-                name: 'Yueyu',
-                component: () => import('@/views/recommend/YueyuTab.vue'),
-                meta: { title: '悦目', showBottomNav: true },
-              },
-              {
-                path: 'chengyi',
-                name: 'Chengyi',
-                component: () => import('@/views/recommend/ChengyiTab.vue'),
-                meta: { title: '诚意贴', showBottomNav: true },
-              },
-            ],
-          },
-        ],
-      },
-      { path: 'home', name: 'Home', component: () => import('@/views/marriage/MarriageLayout.vue'), meta: { title: '寻觅', showBottomNav: true }, },
-      {
-        path: 'career-tab',
-        name: 'CareerTab',
-        component: () => import('@/views/recommend/CareerTab.vue'),
-        meta: { title: '择业', showBottomNav: true },
       },
       { path: 'search', name: 'Search', component: () => import('@/views/Search.vue'), meta: { title: '搜索', showBottomNav: false }, },
       {
         path: 'career',
         name: 'Career',
         component: () => import('@/views/Career.vue'),
-        redirect: '/career/choice',
+        redirect: '/career/likes-me',
         meta: { title: '立业', showBottomNav: true },
         children: [
           {
@@ -106,8 +50,21 @@ const routes: RouteRecordRaw[] = [
             component: () => import('@/views/CareerUserProfile.vue'),
             meta: { title: '个人主页', showBottomNav: false },
           },
+          {
+            path: 'likes-me',
+            name: 'CareerLikesMe',
+            component: { template: '<div></div>' },
+            meta: { title: '喜欢我的', showBottomNav: true },
+          },
+          {
+            path: 'recent-viewers',
+            name: 'CareerRecentViewers',
+            component: { template: '<div></div>' },
+            meta: { title: '最近看过我的', showBottomNav: true },
+          },
         ],
       },
+
       {
         path: 'message',
         name: 'Message',
@@ -126,52 +83,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/CoinRecharge.vue'),
         meta: { title: '成家币', showBottomNav: false },
       },
-      {
-        path: 'recommend',
-        name: 'RecommendPage',
-        component: () => import('@/views/Recommend.vue'),
-        redirect: '/',
-        meta: { title: '推荐', showBottomNav: true },
-        children: [
-          {
-            path: 'home',
-            name: 'RecommendHome',
-            component: () => import('@/views/recommend/HomeTab.vue'),
-            meta: { title: '成家', showBottomNav: true },
-          },
-          {
-            path: 'career-tab',
-            name: 'CareerTabPage2',
-            component: () => import('@/views/recommend/CareerTab.vue'),
-            meta: { title: '择业', showBottomNav: true },
-          },
-          {
-            path: 'friend',
-            component: () => import('@/views/recommend/FriendLayout.vue'),
-            meta: { title: '朋友', showBottomNav: true },
-            children: [
-              {
-                path: 'mizhiyin',
-                name: 'Mizhiyin',
-                component: () => import('@/views/recommend/MizhiyinTab.vue'),
-                meta: { title: '觅知音', showBottomNav: true },
-              },
-              {
-                path: 'yueyu',
-                name: 'Yueyu',
-                component: () => import('@/views/recommend/YueyuTab.vue'),
-                meta: { title: '悦目', showBottomNav: true },
-              },
-              {
-                path: 'chengyi',
-                name: 'Chengyi',
-                component: () => import('@/views/recommend/ChengyiTab.vue'),
-                meta: { title: '诚意贴', showBottomNav: true },
-              },
-            ],
-          },
-        ],
-      },
+
       {
         path: 'history',
         name: 'History',

@@ -138,7 +138,7 @@
         <div class="modal-icon">🎉</div>
         <div class="modal-title">提交成功</div>
         <div class="modal-msg">您的测评结果已保存，即将返回测评列表</div>
-        <v-btn color="success" @click="goBack" block>
+        <v-btn color="success" @click="onConfirmSuccess" block>
           确定
         </v-btn>
       </v-card>
@@ -334,11 +334,34 @@ function submitQuiz() {
   showSuccessModal.value = true
 }
 
+function onConfirmSuccess() {
+  showSuccessModal.value = false
+  const from = route.query.from as string | undefined
+  if (from === 'xinyin') {
+    router.push('/?tab=search&subMenu=soulTest')
+  } else if (from) {
+    router.push(`/assessment?from=${from}`)
+  } else {
+    router.push('/assessment')
+  }
+}
+
 function goBack() {
   if (showSuccessModal.value) {
     showSuccessModal.value = false
   }
-  router.push('/assessment')
+  const from = route.query.from as string | undefined
+  if (from === 'career') {
+    router.push('/community?topTab=career&careerSubTab=part-time')
+  } else if (from === 'mizhiyin') {
+    router.push('/community?topTab=friends&activeFriendsSubTab=mizhiyin')
+  } else if (from === 'xinyin') {
+    router.push('/')
+  } else if (from === 'home') {
+    router.push('/')
+  } else {
+    router.push('/assessment')
+  }
 }
 </script>
 

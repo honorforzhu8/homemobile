@@ -113,11 +113,10 @@ const { showToast } = useToast()
 const showSoulTestUnlockModal = ref(false)
 
 const startSoulTest = (testId: string) => {
-  if (testId === 'intimacy') {
-    router.push(`/assessment/${testId}?continue=true`)
-  } else {
-    router.push(`/assessment/${testId}`)
-  }
+  const query = new URLSearchParams()
+  query.set('from', 'xinyin')
+  if (testId === 'intimacy') query.set('continue', 'true')
+  router.push(`/assessment/${testId}?${query.toString()}`)
 }
 
 const goToSoulTestReports = () => {

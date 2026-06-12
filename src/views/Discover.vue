@@ -296,7 +296,7 @@ const goToLikes = () => {
 }
 
 const goToLikesMe = () => {
-  router.push({ path: '/home', query: { tab: 'search', subMenu: 'likesMe' } })
+  router.push({ path: '/', query: { tab: 'search', subMenu: 'likesMe' } })
 }
 
 const goToVerify = () => {
@@ -320,7 +320,7 @@ const goToVipImageView = () => {
 }
 
 const goToRecentViewers = () => {
-  router.push({ path: '/home', query: { tab: 'search', subMenu: 'recentViewers' } })
+  router.push({ path: '/', query: { tab: 'search', subMenu: 'recentViewers' } })
 }
 
 onMounted(() => {

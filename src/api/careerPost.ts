@@ -200,7 +200,6 @@ const careerPostsData: CareerPost[] = [
     gender: 'female',
     age: 42,
     occupation: '资深人力资源',
-    isEssence: true,
   },
   // 出路 (career)
   {
@@ -693,6 +692,7 @@ export async function fetchCareerPostDetail(postId: number): Promise<CareerPostD
     likes: post.likes,
     comments: post.comments,
     activeStatus: post.time,
+    topic: post.isEssence ? { name: '精华帖' } : undefined,
     userInfo: user ? { ...user, completeness: calculateCompleteness(user) } : undefined,
   }
 }

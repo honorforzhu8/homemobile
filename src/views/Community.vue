@@ -1,66 +1,69 @@
 <template>
   <div class="community-page" @click="handlePageClick">
     <!-- 顶部导航栏 -->
-    <div class="top-nav" :class="{ 'dropdown-open': showCityDropdown }">
+    <div class="top-nav">
+      <!-- 成家菜单 -->
       <div 
-        v-for="tab in topTabs" 
+        class="nav-tab marriage-tab"
+        :class="{ active: activeTopTab === 'marriage' || activeMarriageSubTab !== null }"
+        @click="onMarriageTabClick"
+      >
+        成家
+      </div>
+
+      <!-- 立业、知音菜单 -->
+      <div 
+        v-for="tab in otherTopTabs" 
         :key="tab.key"
         class="nav-tab"
-        :class="{ active: activeTopTab === tab.key, 'city-nav-tab': tab.key === 'local' }"
-        @click="onTopTabClick(tab)"
+        :class="{ active: activeTopTab === tab.key }"
+        @click="onTopTabClick(tab.key)"
       >
         {{ tab.label }}
-        <span 
-          v-if="tab.hasDropdown" 
-          class="dropdown-icon"
-          @click.stop="toggleSubTabs(tab)"
-        >
-          ▼
-        </span>
       </div>
-
-      <!-- 城市选择下拉菜单（从同城按钮下方弹出） -->
-      <div v-if="showCityDropdown" class="city-dropdown" @click.stop>
-        <div class="city-dropdown-body">
-          <div class="my-cities">
-            <div class="section-title">我的城市</div>
-            <div class="city-tags">
-              <div 
-                v-for="city in myCities" 
-                :key="city"
-                class="city-tag"
-                :class="{ active: selectedCity === city }"
-                @click="selectCityFromDropdown(city)"
-              >
-                <span class="city-name">{{ city }}</span>
-              </div>
-              <div class="city-tag add-city" @click="addCity">
-                <span class="add-icon">+</span>
-              </div>
-            </div>
-          </div>
-          <div class="hot-cities">
-            <div class="section-title">热门城市</div>
-            <div class="city-grid">
-              <div 
-                v-for="city in ['北京', '上海', '广州', '深圳', '杭州', '成都', '南京', '武汉']" 
-                :key="city"
-                class="city-grid-item"
-                :class="{ active: selectedCity === city }"
-                @click="selectCityFromDropdown(city)"
-              >
-                {{ city }}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-
     </div>
 
-    <!-- 二级标签栏 -->
-    <div class="sub-tabs">
+    <!-- 成家子菜单 - 横向展示在下方 -->
+    <div v-if="activeMarriageSubTab !== null" class="marriage-sub-nav">
+      <div 
+        v-for="subTab in marriageSubTabs" 
+        :key="subTab.key"
+        class="sub-tab"
+        :class="{ active: activeMarriageSubTab === subTab.key }"
+        @click="onMarriageSubTabClick(subTab)"
+      >
+        {{ subTab.label }}
+      </div>
+    </div>
+
+    <!-- 立业子菜单 - 横向展示在下方 -->
+    <div v-if="activeTopTab === 'career'" class="career-sub-nav">
+      <div 
+        v-for="subTab in careerSubTabs" 
+        :key="subTab.key"
+        class="sub-tab"
+        :class="{ active: activeCareerSubTab === subTab.key }"
+        @click="onCareerSubTabClick(subTab)"
+      >
+        {{ subTab.label }}
+      </div>
+    </div>
+
+    <!-- 知音子菜单 - 横向展示在下方 -->
+    <div v-if="activeTopTab === 'friends'" class="friends-sub-nav">
+      <div 
+        v-for="subTab in friendsSubTabs" 
+        :key="subTab.key"
+        class="sub-tab"
+        :class="{ active: activeFriendsSubTab === subTab.key }"
+        @click="onFriendsSubTabClick(subTab)"
+      >
+        {{ subTab.label }}
+      </div>
+    </div>
+
+    <!-- 二级标签栏 - 已完全去掉 -->
+    <div v-if="false" class="sub-tabs">
       <div
         v-for="tab in subTabs"
         :key="tab.key"
@@ -81,7 +84,6 @@
           {{ tab.label }}
         </template>
       </div>
-
     </div>
 
     <!-- 找搭子邀请横幅 -->
@@ -104,7 +106,7 @@
         </div>
         <div class="banner-text">
           <div class="banner-title">一个真诚的交友邀请，应该是怎样的</div>
-          <div class="banner-subtitle"># 我想交朋友，不是谈恋爱</div>
+          <div class="banner-subtitle"># 我想交知音，不是谈恋爱</div>
         </div>
       </div>
       <button class="invite-btn" @click="onShareSincere">去分享</button>
@@ -153,8 +155,440 @@
       @topic-click="goToTopic"
     />
 
-    <!-- 动态列表 -->
-    <div class="moments-list">
+    <!-- 立业内容区域 -->
+    <div v-if="activeTopTab === 'career'" class="career-content">
+      <!-- 择业内容 -->
+      <div v-if="activeCareerSubTab === 'choice'" class="choice-content">
+        <!-- 菜单栏 -->
+        <div class="menu-container">
+          <div class="menu-scroll">
+            <div
+              v-for="item in careerMenuItems"
+              :key="item.key"
+              class="menu-item"
+              :class="{ active: activeCareerCategory === item.key }"
+              @click="activeCareerCategory = item.key"
+            >
+              {{ item.label }}
+            </div>
+          </div>
+        </div>
+        
+        <!-- 精华帖 - 横向滑动 -->
+        <div class="posts-scroll">
+          <div v-for="post in careerPosts.filter(post => post.isEssence)" :key="post.id" class="post-card" @click="goToCareerPostDetail(post)">
+            <div class="post-header">
+              <img :src="post.avatar" class="post-avatar-img" />
+              <div class="post-user-info">
+                <div class="post-author">{{ post.username }}</div>
+                <div class="post-meta">{{ post.userTitle }}</div>
+              </div>
+              <span v-if="post.isEssence" class="essence-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                精华
+              </span>
+            </div>
+            <div class="post-title">{{ post.title }}</div>
+            <div class="post-content">
+              <span v-if="!post.isExpanded">{{ post.content.substring(0, 100) }}...</span>
+              <span v-else>{{ post.content }}</span>
+            </div>
+            <div class="post-actions">
+              <button class="msg-btn" @click.stop="onSendCareerMessage(post)">
+                <span class="yo-icon-small">yo</span>
+                私信
+              </button>
+              <div class="post-stats">
+                <span class="stat-item">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                  </svg>
+                  {{ post.comments || 0 }}
+                </span>
+                <span class="stat-item">
+                  <div class="circle-icon small">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                    </svg>
+                  </div>
+                  {{ post.likes || 0 }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 普通帖 - 上下滑动列表 -->
+        <div class="posts-list-normal">
+          <div v-for="post in careerPosts.filter(post => !post.isEssence)" :key="post.id" class="post-card-normal" @click="goToCareerPostDetail(post)">
+            <div class="post-header">
+              <img :src="post.avatar" class="post-avatar-img" />
+              <div class="post-user-info">
+                <div class="post-author">{{ post.username }}</div>
+                <div class="post-meta">{{ post.userTitle }}</div>
+              </div>
+            </div>
+            <div class="post-title">{{ post.title }}</div>
+            <div class="post-content">
+              <span v-if="!post.isExpanded">{{ post.content.substring(0, 100) }}...</span>
+              <span v-else>{{ post.content }}</span>
+            </div>
+            <div class="post-actions">
+              <button class="msg-btn" @click.stop="onSendCareerMessage(post)">
+                <span class="yo-icon-small">yo</span>
+                私信
+              </button>
+              <div class="post-stats">
+                <span class="stat-item">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                  </svg>
+                  {{ post.comments || 0 }}
+                </span>
+                <span class="stat-item">
+                  <div class="circle-icon small">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                    </svg>
+                  </div>
+                  {{ post.likes || 0 }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 兼职内容 -->
+      <div v-else-if="activeCareerSubTab === 'part-time'" class="part-time-content">
+        <div class="assessments-container">
+          <div class="cards-list">
+            <!-- 事业有成测评按钮 - 绿色卡片样式 -->
+            <div class="achievement-btn" @click="startAchievementTest">
+              <div class="btn-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </div>
+              <div class="btn-content">
+                <div class="btn-title">事业有成测评</div>
+                <div class="btn-desc">综合评估你的事业成就指数与发展潜力</div>
+              </div>
+              <div class="btn-arrow">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- 其他测评卡片 -->
+            <div
+              v-for="item in otherAssessments"
+              :key="item.id"
+              class="assessment-card"
+              :style="{ borderLeftColor: item.color }"
+              @click="viewAssessment(item)"
+            >
+              <div class="card-content">
+                <div class="card-title">{{ item.name }}</div>
+                <div class="card-desc">{{ item.description }}</div>
+                <div class="card-meta">
+                  <span class="card-time">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"/>
+                      <polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    {{ item.time }}
+                  </span>
+                </div>
+              </div>
+              <div class="card-arrow">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 高考志愿内容 -->
+      <div v-else-if="activeCareerSubTab === 'college-entrance'" class="college-content choice-content">
+        <!-- 精华帖 - 横向滑动 -->
+        <div class="posts-scroll">
+          <div v-for="post in collegePosts.filter(p => p.isEssence)" :key="post.id" class="post-card" @click="goToCollegePostDetail(post)">
+            <div class="post-header">
+              <img :src="post.avatar" class="post-avatar-img" />
+              <div class="post-user-info">
+                <div class="post-author">{{ post.author }}</div>
+                <div class="post-meta">{{ post.identity }}</div>
+              </div>
+              <span class="essence-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                精华
+              </span>
+            </div>
+            <div class="post-title">{{ post.title }}</div>
+            <div class="post-content">{{ post.content.substring(0, 100) }}...</div>
+            <div class="post-actions">
+              <button class="msg-btn" @click.stop="onSendCollegeMessage(post)">
+                <span class="yo-icon-small">yo</span>
+                私信
+              </button>
+              <div class="post-stats">
+                <span class="stat-item">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                  </svg>
+                  {{ post.comments || 0 }}
+                </span>
+                <span class="stat-item">
+                  <div class="circle-icon small">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                    </svg>
+                  </div>
+                  {{ post.likes || 0 }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 普通帖 - 上下滑动列表 -->
+        <div class="posts-list-normal">
+          <div v-for="post in collegePosts.filter(p => !p.isEssence)" :key="post.id" class="post-card-normal" @click="goToCollegePostDetail(post)">
+            <div class="post-header">
+              <img :src="post.avatar" class="post-avatar-img" />
+              <div class="post-user-info">
+                <div class="post-author">{{ post.author }}</div>
+                <div class="post-meta">{{ post.identity }}</div>
+              </div>
+            </div>
+            <div class="post-title">{{ post.title }}</div>
+            <div class="post-content">{{ post.content.substring(0, 100) }}...</div>
+            <div class="post-actions">
+              <button class="msg-btn" @click.stop="onSendCollegeMessage(post)">
+                <span class="yo-icon-small">yo</span>
+                私信
+              </button>
+              <div class="post-stats">
+                <span class="stat-item">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                  </svg>
+                  {{ post.comments || 0 }}
+                </span>
+                <span class="stat-item">
+                  <div class="circle-icon small">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                    </svg>
+                  </div>
+                  {{ post.likes || 0 }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 知音内容区域 -->
+    <div v-else-if="activeTopTab === 'friends'" class="friends-content">
+      <!-- 觅知音 -->
+      <div v-if="activeFriendsSubTab === 'mizhiyin'" class="mizhiyin-section">
+        <!-- 高山流水测评按钮 -->
+        <div class="gaoshanliushui-banner" @click="router.push('/assessment?from=mizhiyin')">
+          <div class="banner-icon">🌊</div>
+          <div class="banner-content">
+            <div class="banner-title">高山流水测评</div>
+            <div class="banner-desc">寻找你的知音好友</div>
+          </div>
+          <svg class="banner-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </div>
+        <div class="mizhiyin-header">
+          <div class="mizhiyin-subtitle">发现志同道合的知音，即刻交流</div>
+        </div>
+        <div class="mizhiyin-grid">
+          <div
+            v-for="photo in photos"
+            :key="photo.id"
+            class="mizhiyin-card"
+            @click="goToUserProfile(photo.userId)"
+          >
+            <img :src="photo.url" :alt="photo.title" class="mizhiyin-img" />
+            <div class="mizhiyin-overlay"></div>
+            <div class="mizhiyin-top-tag">{{ photo.topTag || '感情观相合，超有缘' }}</div>
+            <div class="mizhiyin-bottom-info">
+              <div class="bottom-line1">{{ photo.bottomLine1 || photo.author }}</div>
+              <div class="bottom-line2">{{ photo.bottomLine2 || photo.title }}</div>
+            </div>
+            <div class="mizhiyin-heart-btn" @click.stop="openCoinRechargeModal">
+              <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <line x1="32" y1="50" x2="32" y2="64" stroke="#a259e8" stroke-width="3" stroke-linecap="round"/>
+                <path d="M32 48 Q22 44 20 36 Q28 38 32 48Z" fill="#c084fc"/>
+                <path d="M32 46 Q42 42 44 34 Q36 36 32 46Z" fill="#c084fc"/>
+                <ellipse cx="22" cy="26" rx="7" ry="13" transform="rotate(-18 22 26)" fill="#c084fc"/>
+                <ellipse cx="42" cy="26" rx="7" ry="13" transform="rotate(18 42 26)" fill="#c084fc"/>
+                <ellipse cx="25" cy="23" rx="6.5" ry="13" transform="rotate(-8 25 23)" fill="#a855f7"/>
+                <ellipse cx="39" cy="23" rx="6.5" ry="13" transform="rotate(8 39 23)" fill="#a855f7"/>
+                <ellipse cx="32" cy="20" rx="7" ry="15" fill="#9333ea"/>
+                <ellipse cx="32" cy="14" rx="3.5" ry="4" fill="#e9d5ff"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <CoinRechargeModal
+          v-model="showCoinRechargeModal"
+          :consume="100"
+          :balance="34"
+          tip-text="找到志同道合的兄弟，一起打球、开黑、聊人生"
+          :user-avatar="photos[0]?.url"
+          :packages="coinPackages"
+          @confirm="onRechargeConfirm"
+        />
+      </div>
+
+      <!-- 悦目 -->
+      <div v-else-if="activeFriendsSubTab === 'yueyu'" class="yueyu-section">
+        <div class="posts-list">
+          <div
+            v-for="post in yueyuPosts"
+            :key="post.id"
+            class="post-item"
+          >
+            <div class="post-header">
+              <img
+                :src="post.avatar || `https://ui-avatars.com/api/?name=${post.avatarText}&background=${post.avatarColor.replace('#', '')}&color=fff`"
+                class="user-avatar"
+                :alt="post.author"
+                @click="goToUserProfile(post.userId)"
+              />
+              <div class="user-info">
+                <div class="user-name-row">
+                  <span class="user-name">{{ post.author }}</span>
+                  <span v-if="post.gender" class="gender-icon">
+                    <svg v-if="post.gender === 'female'" width="14" height="14" viewBox="0 0 24 24" fill="#ff6b9d">
+                      <path d="M12 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm-2 4v4h4v-4h-4z"/>
+                    </svg>
+                    <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="#4a90d9">
+                      <path d="M12 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm0 10a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6-4h2v2h-2v-2z"/>
+                    </svg>
+                  </span>
+                </div>
+                <div v-if="post.age || post.city" class="user-meta">
+                  <span v-if="post.age">{{ post.age }}岁</span>
+                  <span v-if="post.age && post.city"> · </span>
+                  <span v-if="post.city">{{ post.city }}</span>
+                </div>
+                <div class="user-tags">
+                  <span v-if="post.occupation" class="tag">{{ post.occupation }}</span>
+                  <span v-if="post.school" class="tag">{{ post.school }}</span>
+                </div>
+              </div>
+              <div class="header-actions">
+                <button v-if="!post.isFollowing" class="follow-btn" @click="onFollowYueyu(post)">关注</button>
+                <button class="more-btn" @click="onMoreYueyu(post)">⋮</button>
+              </div>
+            </div>
+            <div class="post-content-area" @click="goToPostDetail(post)">
+              <div class="post-title">{{ post.title }}</div>
+              <p class="content-text line-clamp-2">{{ post.content }}</p>
+            </div>
+            <div class="post-actions">
+              <div class="action-left">
+                <button class="yo-message-btn" @click="openWhisperModalYueyu(post)">
+                  <span class="yo-icon">yo</span>
+                  <span class="message-text">私信</span>
+                </button>
+              </div>
+              <div class="action-right">
+                <button class="action-btn comment-circle-btn" @click="goToPostDetail(post)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                  </svg>
+                  <span class="action-count">{{ post.comments }}</span>
+                </button>
+                <button class="action-btn like-circle-btn" :class="{ liked: post.liked }" @click="onToggleLikeYueyu(post)">
+                  <div class="circle-icon small">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/>
+                    </svg>
+                  </div>
+                  <span class="action-count">{{ post.likes }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="publish-btn-fixed" @click="goToPublishYueyu">
+          <span class="plus-icon">+</span>
+        </button>
+        <WhisperModal
+          v-model:visible="showYueyuWhisperModal"
+          :user="yueyuSelectedUser"
+          :remaining-count="1"
+        />
+      </div>
+
+      <!-- 诚意贴 -->
+      <div v-else-if="activeFriendsSubTab === 'chengyi'" class="chengyi-section">
+        <div class="moments-list-friends">
+          <MomentCard
+            v-for="(moment, index) in chengyiMoments"
+            :key="index"
+            :moment="moment"
+            @user-click="goToUserProfile"
+            @follow="toggleChengyiFollowFn"
+            @more="onChengyiMore"
+            @like="onChengyiLike"
+            @comment="onChengyiComment"
+            @yo="onChengyiYo"
+            @message="onChengyiMessage"
+            @preview-image="previewChengyiImage"
+            @topic-click="onChengyiTopicClick"
+            @activity="onChengyiActivity"
+            @post-same="onChengyiPostSame"
+          />
+        </div>
+        <button class="publish-btn-friends" @click="onChengyiPublish">
+          <span class="plus-icon">+</span>
+        </button>
+        <MoreModal
+          :visible="showChengyiMoreModal"
+          :moment="selectedChengyiMoment"
+          @close="closeChengyiMoreModal"
+          @share="onChengyiShare"
+          @follow="onChengyiFollowFromModal"
+          @hide="onChengyiHideMoment"
+          @report="onChengyiReport"
+        />
+        <WhisperModal
+          v-model:visible="showChengyiYoModal"
+          :user="currentChengyiYoUser"
+          :remaining-count="remainingChengyiYoCount"
+          @send="submitChengyiYo"
+        />
+        <PublishModal
+          :visible="showChengyiPublishModal"
+          @close="closeChengyiPublishModal"
+          @submit="submitChengyiPublish"
+          @remove-image="removeChengyiPublishImage"
+          @select-topic="toggleChengyiPublishTopic"
+        />
+      </div>
+    </div>
+
+    <!-- 动态列表 - 成家等标签 -->
+    <div v-else class="moments-list">
       <MomentCard
         v-for="(moment, index) in moments"
         :key="index"
@@ -175,17 +609,9 @@
     </div>
 
     <!-- 发布按钮 -->
-    <button class="publish-btn" @click="onPublish">
+    <button v-if="activeTopTab !== 'friends'" class="publish-btn" @click="onPublish">
       <span class="plus-icon">+</span>
     </button>
-
-    <!-- 城市选择弹窗 -->
-    <CitySelector
-      v-model="showCitySelector"
-      :default-province="selectedProvince"
-      :default-city="selectedCity"
-      @confirm="onCityConfirm"
-    />
 
     <!-- 发布弹窗 -->
     <PublishModal
@@ -231,7 +657,7 @@ import { useRouter, useRoute } from 'vue-router'
 import MomentCard from '@/components/MomentCard.vue'
 import VillageTopics from '@/components/VillageTopics.vue'
 import PublishModal from '@/components/PublishModal.vue'
-import CitySelector from '@/components/CitySelector.vue'
+
 import WhisperModal from '@/components/WhisperModal.vue'
 import { topicPages } from '@/data/community'
 import { useUserProfile } from '@/composables/useUserProfile'
@@ -242,74 +668,238 @@ import {
   toggleMomentLike,
   toggleFollow,
   publishMoment,
+  togglePostLike,
+  fetchChengyiPosts,
+  toggleChengyiLike,
+  toggleChengyiFollow,
   type Moment,
+  type Post,
+  type ChengyiPost,
 } from '@/services/dataService'
+import { useUserDetail } from '@/services/userService'
+import { collegePosts as initialCollegePosts, type CollegePost } from '@/data/college-entrance'
+import { menuCardsData } from '@/data/career-choice'
+import { photosData } from '@/data/recommend'
+import type { Photo } from '@/types'
+import CoinRechargeModal from '@/components/CoinRechargeModal.vue'
+import MoreModal from '@/components/MoreModal.vue'
 
 const router = useRouter()
 const route = useRoute()
 
 // ==================== 状态管理 ====================
 
-// 顶部标签
-const topTabs = [
+// 成家子菜单（只读，防止被意外修改）
+const marriageSubTabs = Object.freeze([
   { key: 'following', label: '关注' },
-  { key: 'local', label: '同城', hasDropdown: true },
+  { key: 'local', label: '同城' },
   { key: 'hot', label: '热门' },
-]
-const activeTopTab = ref('following')
+]) as ReadonlyArray<{ key: string; label: string }>
 
-// 顶部标签点击处理
-const onTopTabClick = (tab: { key: string; hasDropdown?: boolean }) => {
-  activeTopTab.value = tab.key
+// 其他顶级菜单
+const otherTopTabs = [
+  { key: 'career', label: '立业' },
+  { key: 'friends', label: '知音' },
+]
+
+// 成家菜单状态
+const activeMarriageSubTab = ref<string | null>(null)
+
+// 立业菜单状态
+const activeCareerSubTab = ref<string>('choice')
+const activeCareerCategory = ref<string>('freshman')
+
+// 其他菜单状态
+const activeTopTab = ref<string | null>(null)
+
+// 立业子菜单（只读，防止被意外修改）
+const careerSubTabs = Object.freeze([
+  { key: 'choice', label: '择业' },
+  { key: 'part-time', label: '职业推荐' },
+  { key: 'college-entrance', label: '高考志愿' },
+]) as ReadonlyArray<{ key: string; label: string }>
+
+// 择业分类菜单
+const careerMenuItems = [
+  { key: 'freshman', label: '应届生' },
+  { key: 'career', label: '出路' },
+  { key: 'state', label: '国企' },
+]
+
+// 择业帖子数据
+const careerPosts = computed(() => {
+  return menuCardsData[activeCareerCategory.value] || []
+})
+
+// 高考志愿帖子数据
+const collegePosts = ref<CollegePost[]>([])
+
+// 加载高考志愿数据
+const loadCollegePosts = () => {
+  collegePosts.value = initialCollegePosts.map(post => ({
+    ...post,
+    isEssence: post.isEssence !== undefined ? post.isEssence : [1, 2].includes(post.id)
+  }))
 }
 
-// 下拉箭头点击处理
-const toggleSubTabs = (tab: { key: string; hasDropdown?: boolean }) => {
-  // 点击下拉箭头时，如果当前不是"同城"标签，切换到"同城"
-  if (activeTopTab.value !== 'local') {
-    activeTopTab.value = 'local'
+// 择业帖子展开/收起
+const toggleCareerPostExpand = (post: any) => {
+  post.isExpanded = !post.isExpanded
+}
+
+// 择业帖子详情跳转
+const goToCareerPostDetail = (post: any) => {
+  router.push(`/post/${post.id}?from=career&careerSubTab=${activeCareerSubTab.value}`)
+}
+
+// 择业帖子点赞
+const toggleCareerLike = (post: any) => {
+  post.isLiked = !post.isLiked
+  post.likes += post.isLiked ? 1 : -1
+}
+
+// 格式化点赞数
+const formatLikeCount = (count: number): string => {
+  return count >= 1000 ? (count / 1000).toFixed(1) + 'k' : count.toString()
+}
+
+// 高考志愿帖子详情跳转
+const goToCollegePostDetail = (post: CollegePost) => {
+  router.push(`/post/${post.id}?from=career&careerSubTab=${activeCareerSubTab.value}`)
+}
+
+// 发送高考志愿帖子私信
+const onSendCollegeMessage = (post: CollegePost) => {
+  selectedUser.value = {
+    avatar: post.avatar || '',
+    nickname: post.author || '',
+    meta: post.identity
   }
-  // 切换城市下拉菜单
-  showCityDropdown.value = !showCityDropdown.value
+  showWhisperModal.value = true
+}
+
+// 择业帖子私信
+const onSendCareerMessage = (post: any) => {
+  selectedUser.value = {
+    avatar: post.avatar || '',
+    nickname: post.username || '',
+    meta: post.userTitle
+  }
+  showWhisperModal.value = true
+}
+
+// ==================== 兼职（测评）相关 ====================
+interface Assessment {
+  id: string
+  name: string
+  description: string
+  time: string
+  color: string
+}
+
+// 其他测评列表
+const otherAssessments = ref<Assessment[]>([
+  {
+    id: '2',
+    name: '职业推荐',
+    description: '探索你的认知功能偏好，发掘潜在职业优势',
+    time: '2026-03-26 10:15',
+    color: '#8B7AD8'
+  },
+  {
+    id: '3',
+    name: '工作价值观测评',
+    description: '发现你在工作中最看重的价值因素',
+    time: '2026-03-25 16:45',
+    color: '#FF9500'
+  },
+  {
+    id: '4',
+    name: '职业性格分析报告',
+    description: '深入了解你的职业性格特征和行为模式',
+    time: '2026-03-24 09:20',
+    color: '#5856D6'
+  }
+])
+
+// 事业有成测评点击
+const startAchievementTest = () => {
+  router.push('/assessment?from=career')
+}
+
+// 查看测评详情
+const viewAssessment = (item: Assessment) => {
+  if (item.name === '职业推荐') {
+    router.push('/jung-report/1')
+  }
+}
+
+// 成家标签点击处理
+const onMarriageTabClick = () => {
+  if (activeMarriageSubTab.value === null) {
+    activeMarriageSubTab.value = 'following' // 默认选中关注
+    activeTopTab.value = 'marriage'
+  } else {
+    // 如果已经有子菜单激活，点击成家标签再次显示子菜单
+    activeTopTab.value = 'marriage'
+  }
+}
+
+// 成家子菜单点击处理
+const onMarriageSubTabClick = (subTab: { key: string; label: string }) => {
+  activeMarriageSubTab.value = subTab.key
+  activeTopTab.value = 'marriage'
+}
+
+// 立业子菜单点击处理
+const onCareerSubTabClick = (subTab: { key: string; label: string }) => {
+  activeCareerSubTab.value = subTab.key
+  activeTopTab.value = 'career'
+}
+
+// 知音子菜单（只读）
+const friendsSubTabs = Object.freeze([
+  { key: 'mizhiyin', label: '觅知音' },
+  { key: 'yueyu', label: '悦目' },
+  { key: 'chengyi', label: '诚意贴' },
+]) as ReadonlyArray<{ key: string; label: string }>
+
+// 知音菜单状态
+const activeFriendsSubTab = ref<string>('mizhiyin')
+
+// 知音子菜单点击处理
+const onFriendsSubTabClick = (subTab: { key: string; label: string }) => {
+  activeFriendsSubTab.value = subTab.key
+  activeTopTab.value = 'friends'
+}
+
+// 其他顶级标签点击处理
+const onTopTabClick = (tabKey: string) => {
+  activeTopTab.value = tabKey
+  activeMarriageSubTab.value = null
 }
 
 // 二级标签点击处理
 const onSubTabClick = (tab: { key: string; label: string; isCity?: boolean }) => {
   activeSubTab.value = tab.key
-  // 点击非同城标签时关闭城市下拉菜单
-  if (!tab.isCity) {
-    closeCityDropdown()
-  }
 }
 
-// 二级标签（根据顶部标签切换）
+// 二级标签（根据顶部标签切换）- 已完全去掉所有子菜单
 const subTabsConfig: Record<string, Array<{ key: string; label: string; isCity?: boolean; hasPriority?: boolean }>> = {
-  local: [
-    { key: 'all', label: '全部' },
-    { key: 'partner', label: '找搭子' },
-    { key: 'sincere', label: '诚意帖' },
-    { key: 'hometown', label: '同乡' },
-    { key: 'latest', label: '最新' },
-  ],
-  hot: [
-    { key: 'all', label: '全部' },
-    { key: 'treehole', label: '树洞' },
-    { key: 'alumni', label: '校友' },
-    { key: 'peer', label: '同行' },
-    { key: 'marriageTheory', label: '婚恋理论实践' },
-  ],
-  following: [
-    { key: 'all', label: '全部' },
-    { key: 'following', label: '关注' },
-    { key: 'like', label: '喜欢' },
-  ],
+  marriage: [],
+  career: [],
+  friends: [],
+  following: [],
+  local: [],
+  hot: [],
 }
-const subTabs = computed(() => subTabsConfig[activeTopTab.value] || [])
+const subTabs = computed(() => subTabsConfig[activeTopTab.value || activeMarriageSubTab || ''] || [])
 const activeSubTab = ref('all')
 
 // 初始化数据
 onMounted(() => {
   initData()
+  loadCollegePosts() // 加载高考志愿数据
   
   // 检查路由参数，设置选中的标签
   const query = route.query
@@ -319,30 +909,71 @@ onMounted(() => {
   if (query.subTab && typeof query.subTab === 'string') {
     activeSubTab.value = query.subTab
   }
+  if (query.careerSubTab && typeof query.careerSubTab === 'string') {
+    activeCareerSubTab.value = query.careerSubTab
+  }
+  if (query.activeFriendsSubTab && typeof query.activeFriendsSubTab === 'string') {
+    activeFriendsSubTab.value = query.activeFriendsSubTab
+  }
 })
 
-// 根据当前选中的标签返回对应的动态列表（从全局数据获取）
+// 根据当前选中的标签返回对应的动态列表（从全局数据获取）- 已简化，无二级标签
 const moments = computed(() => {
-  if (activeTopTab.value === 'local') {
-    if (activeSubTab.value === 'partner') return globalData.partnerMoments
-    if (activeSubTab.value === 'sincere') return globalData.sincereMoments
-    if (activeSubTab.value === 'hometown') return globalData.hometownMoments
-    if (activeSubTab.value === 'latest') return globalData.latestMoments
-    return globalData.allMoments
+  // 如果是成家子菜单
+  if (activeMarriageSubTab.value) {
+    if (activeMarriageSubTab.value === 'local') {
+      return globalData.allMoments
+    }
+
+    if (activeMarriageSubTab.value === 'hot') {
+      return [...globalData.alumniMoments, ...globalData.peerMoments, ...globalData.marriageTheoryMoments]
+    }
+
+    if (activeMarriageSubTab.value === 'following') {
+      return [...globalData.followingListMoments, ...globalData.likeMoments]
+    }
   }
 
-  if (activeTopTab.value === 'hot') {
-    if (activeSubTab.value === 'treehole') return globalData.treeHoleMoments
-    if (activeSubTab.value === 'alumni') return globalData.alumniMoments
-    if (activeSubTab.value === 'peer') return globalData.peerMoments
-    if (activeSubTab.value === 'marriageTheory') return globalData.marriageTheoryMoments
-    return [...globalData.treeHoleMoments, ...globalData.alumniMoments, ...globalData.peerMoments, ...globalData.marriageTheoryMoments]
-  }
+  // 如果是其他顶级菜单
+  if (activeTopTab.value) {
+    if (activeTopTab.value === 'marriage') {
+      // 成家菜单：显示与婚姻相关的内容
+      return globalData.allMoments.filter(moment => 
+        moment.topic?.name?.includes('婚姻') || 
+        moment.content?.includes('婚姻') || 
+        moment.tag?.includes('婚姻') ||
+        moment.topic?.name?.includes('恋爱') || 
+        moment.content?.includes('恋爱') || 
+        moment.tag?.includes('恋爱')
+      )
+    }
 
-  if (activeTopTab.value === 'following') {
-    if (activeSubTab.value === 'following') return globalData.followingListMoments
-    if (activeSubTab.value === 'like') return globalData.likeMoments
-    return [...globalData.followingListMoments, ...globalData.likeMoments]
+    if (activeTopTab.value === 'career') {
+      // 立业菜单：显示与职业相关的内容
+      return globalData.allMoments.filter(moment => 
+        moment.topic?.name?.includes('职业') || 
+        moment.content?.includes('职业') || 
+        moment.tag?.includes('职业') ||
+        moment.topic?.name?.includes('工作') || 
+        moment.content?.includes('工作') || 
+        moment.tag?.includes('工作')
+      )
+    }
+
+    if (activeTopTab.value === 'friends') {
+      // 知音菜单：显示与社交相关的内容
+      return globalData.allMoments.filter(moment => 
+        moment.topic?.name?.includes('朋友') || 
+        moment.topic?.name?.includes('知音') || 
+        moment.content?.includes('朋友') || 
+        moment.content?.includes('知音') || 
+        moment.tag?.includes('朋友') ||
+        moment.tag?.includes('知音') ||
+        moment.topic?.name?.includes('社交') || 
+        moment.content?.includes('社交') || 
+        moment.tag?.includes('社交')
+      )
+    }
   }
 
   return globalData.allMoments
@@ -351,11 +982,11 @@ const moments = computed(() => {
 // 计算属性
 const isPartnerTab = computed(() => activeTopTab.value === 'local' && activeSubTab.value === 'partner')
 const isSincereTab = computed(() => activeTopTab.value === 'local' && activeSubTab.value === 'sincere')
-const isHotAllTab = computed(() => activeTopTab.value === 'hot' && activeSubTab.value === 'all')
-const isFollowingTab = computed(() => activeTopTab.value === 'following')
-const isFollowingSubTab = computed(() => activeTopTab.value === 'following' && activeSubTab.value === 'following')
-const isFollowingAllTab = computed(() => activeTopTab.value === 'following' && activeSubTab.value === 'all')
-const isFollowingOrAllTab = computed(() => activeTopTab.value === 'following' && (activeSubTab.value === 'all' || activeSubTab.value === 'following'))
+const isHotAllTab = computed(() => activeMarriageSubTab.value === 'hot')
+const isFollowingTab = computed(() => activeMarriageSubTab.value === 'following')
+const isFollowingSubTab = computed(() => activeMarriageSubTab.value === 'following' && activeSubTab.value === 'following')
+const isFollowingAllTab = computed(() => activeMarriageSubTab.value === 'following')
+const isFollowingOrAllTab = computed(() => activeMarriageSubTab.value === 'following')
 
 // 我关注的人数据（使用 Vue Query 获取真实用户信息）
 const followingUserIds = [1, 2] // 关注的用户ID
@@ -423,18 +1054,9 @@ const goToUserProfile = (userId: number) => {
   router.push(`/user/${userId}?source=community`)
 }
 
-// 处理头像点击 - 树洞页面弹出解锁弹窗
+// 处理头像点击
 const onUserAvatarClick = (userId: number) => {
-  if (activeTopTab.value === 'hot' && activeSubTab.value === 'treehole') {
-    // 树洞页面：根据userId找到对应的moment数据，弹出解锁匿名身份弹窗
-    const moment = moments.value.find(m => m.userId === userId)
-    if (moment) {
-      openUnlockModal(moment.avatar || '', moment.nickname || '匿名用户')
-    }
-  } else {
-    // 其他页面：正常跳转用户主页
-    goToUserProfile(userId)
-  }
+  goToUserProfile(userId)
 }
 
 const onToggleFollow = async (moment: Moment) => {
@@ -570,56 +1192,131 @@ const onPublishSuccess = () => {
   showPublishModal.value = false
 }
 
-// ==================== 城市选择 ====================
-const selectedCity = ref('上海')
-const selectedProvince = ref('上海')
-const myCities = ref(['上海'])
-const showCitySelector = ref(false)
-const showCityDropdown = ref(false)
+// ==================== 知音 - 觅知音 ====================
+const photos = ref<Photo[]>([...photosData])
 
-// 点击页面其他地方关闭下拉菜单
+const showCoinRechargeModal = ref(false)
+const coinPackages = [
+  { id: 1, coin: 500, price: 52, tag: '低价特惠' },
+  { id: 2, coin: 1000, price: 99, tag: '脱单首选', gift: 10 },
+  { id: 3, coin: 3000, price: 268, tag: '最多人选', discount: '8.9折', hot: true },
+]
+const openCoinRechargeModal = () => { showCoinRechargeModal.value = true }
+const onRechargeConfirm = (packageId: number) => {
+  const pkg = coinPackages.find(p => p.id === packageId)
+  if (pkg) { showToast(`成功充值 ${pkg.coin} 成家币`) }
+}
+
+// ==================== 知音 - 悦目 ====================
+const yueyuUserDetailMap = ref<Map<number, any>>(new Map())
+
+const yueyuPosts = computed(() => {
+  const postList = globalData.posts
+  return postList.map(post => {
+    const userDetail = yueyuUserDetailMap.value.get(post.userId)
+    if (userDetail) {
+      return { ...post, gender: userDetail.gender, age: userDetail.age, city: userDetail.city, occupation: userDetail.occupation, school: userDetail.school }
+    }
+    return post
+  })
+})
+
+const showYueyuWhisperModal = ref(false)
+const yueyuSelectedUser = ref({ avatar: '', nickname: '', meta: '' })
+
+const onToggleLikeYueyu = async (post: Post) => { await togglePostLike(post.id) }
+const onFollowYueyu = (post: Post) => { post.isFollowing = true }
+const onMoreYueyu = (post: Post) => { console.log('More options for post:', post.id) }
+const goToPostDetail = (post: Post) => { router.push(`/post/${post.id}`) }
+const openWhisperModalYueyu = (post: Post) => {
+  const meta = []
+  if (post.age) meta.push(`${post.age}岁`)
+  if (post.city) meta.push(post.city)
+  if (post.occupation) meta.push(post.occupation)
+  if (post.school) meta.push(post.school)
+  yueyuSelectedUser.value = {
+    avatar: post.avatar || `https://ui-avatars.com/api/?name=${post.avatarText}&background=${post.avatarColor.replace('#', '')}&color=fff`,
+    nickname: post.author,
+    meta: meta.join(' · '),
+  }
+  showYueyuWhisperModal.value = true
+}
+const goToPublishYueyu = () => { router.push('/publish') }
+
+// ==================== 知音 - 诚意贴 ====================
+const chengyiMoments = computed(() => globalData.chengyiPosts)
+
+const showChengyiMoreModal = ref(false)
+const selectedChengyiMoment = ref<ChengyiPost | null>(null)
+const showChengyiYoModal = ref(false)
+const currentChengyiYoUser = ref<{ avatar: string; nickname: string; meta?: string } | null>(null)
+const remainingChengyiYoCount = ref(1)
+const showChengyiPublishModal = ref(false)
+
+const toggleChengyiFollowFn = async (moment: ChengyiPost) => {
+  const wasFollowing = moment.isFollowing
+  await toggleChengyiFollow(moment.userId)
+  showToast(!wasFollowing ? '关注成功' : '已取消关注')
+}
+const onChengyiMore = (moment: ChengyiPost) => { selectedChengyiMoment.value = moment; showChengyiMoreModal.value = true }
+const closeChengyiMoreModal = () => { showChengyiMoreModal.value = false; selectedChengyiMoment.value = null }
+const onChengyiShare = () => { showToast('分享动态'); closeChengyiMoreModal() }
+const onChengyiFollowFromModal = async () => {
+  if (selectedChengyiMoment.value) {
+    const wasFollowing = selectedChengyiMoment.value.isFollowing
+    await toggleChengyiFollow(selectedChengyiMoment.value.userId)
+    showToast(!wasFollowing ? '关注成功' : '已取消关注')
+  }
+  closeChengyiMoreModal()
+}
+const onChengyiHideMoment = () => { showToast('已屏蔽该用户动态'); closeChengyiMoreModal() }
+const onChengyiReport = () => { showToast('举报已提交'); closeChengyiMoreModal() }
+const onChengyiYo = (moment: ChengyiPost) => {
+  currentChengyiYoUser.value = { avatar: moment.avatar, nickname: moment.nickname, meta: moment.meta }
+  showChengyiYoModal.value = true
+}
+const submitChengyiYo = (text: string) => {
+  showToast(`已向 ${currentChengyiYoUser.value?.nickname} 发送: ${text}`)
+  showChengyiYoModal.value = false
+  currentChengyiYoUser.value = null
+  remainingChengyiYoCount.value--
+}
+const onChengyiMessage = (moment: any) => {
+  currentChengyiYoUser.value = { avatar: moment.avatar, nickname: moment.nickname, meta: moment.meta }
+  showChengyiYoModal.value = true
+}
+const onChengyiComment = (moment: any) => { router.push(`/post/${moment.id}`) }
+const onChengyiLike = async (moment: ChengyiPost) => {
+  const wasLiked = moment.isLiked
+  await toggleChengyiLike(moment.id)
+  showToast(!wasLiked ? '点赞成功' : '取消点赞')
+}
+const previewChengyiImage = (images: string[], index: number) => { showToast(`预览图片 ${index + 1}/${images.length}`) }
+const onChengyiTopicClick = (topic: { name: string } | number) => {
+  if (typeof topic === 'number') { router.push(`/topic/${topic}`) } else { showToast(`查看话题: ${topic.name}`) }
+}
+const onChengyiActivity = (activity: { name: string }) => { showToast(`查看活动: ${activity.name}`) }
+const onChengyiPostSame = () => { showToast('发布同款') }
+const onChengyiPublish = () => { router.push('/publish') }
+const closeChengyiPublishModal = () => { showChengyiPublishModal.value = false }
+const toggleChengyiPublishTopic = (topic: string) => { console.log('Selected topic:', topic) }
+const removeChengyiPublishImage = (index: number) => { console.log('Remove image:', index) }
+const submitChengyiPublish = (data: { content: string; images: string[]; topic: string }) => {
+  const newPost: ChengyiPost = {
+    id: Date.now(), userId: Date.now(), name: globalData.currentUser.nickname,
+    avatar: globalData.currentUser.avatar, gender: 'male', isFollowing: false,
+    meta: '刚刚发布', content: data.content, images: data.images,
+    comments: 0, likes: 0, isLiked: false, isExpanded: false,
+    activeStatus: '刚刚发布', topic: data.topic ? { name: data.topic } : undefined,
+  }
+  globalData.chengyiPosts.unshift(newPost)
+  showChengyiPublishModal.value = false
+  showToast('发布成功')
+}
+
+// ==================== 点击页面其他地方关闭下拉菜单 ====================
 const handlePageClick = () => {
-  if (showCityDropdown.value) {
-    showCityDropdown.value = false
-  }
-}
-
-// 打开城市选择弹窗（CitySelector组件）
-const openCityModal = () => {
-  showCitySelector.value = true
-}
-
-// 打开城市下拉菜单
-const openCityDropdown = () => {
-  showCityDropdown.value = true
-}
-
-// 关闭城市下拉菜单
-const closeCityDropdown = () => {
-  showCityDropdown.value = false
-}
-
-// 从下拉菜单选择城市
-const selectCityFromDropdown = (city: string) => {
-  selectedCity.value = city
-  closeCityDropdown()
-}
-
-// 城市选择确认（CitySelector组件）
-const onCityConfirm = (data: { province: string; city: string }) => {
-  selectedProvince.value = data.province
-  if (!myCities.value.includes(data.city)) {
-    myCities.value.push(data.city)
-    showToast(`已添加 ${data.city}`)
-  } else {
-    showToast(`${data.city} 已在列表中`)
-  }
-  selectedCity.value = data.city
-}
-
-// 添加城市 - 打开城市选择弹窗
-const addCity = () => {
-  showCitySelector.value = true
+  // 由于已经去掉了下拉菜单，这个函数现在为空
 }
 </script>
 
@@ -637,8 +1334,9 @@ const addCity = () => {
   justify-content: center;
   gap: 32px;
   padding: 12px 16px;
-  background: white;
   position: relative;
+  background: white;
+  border-bottom: 1px solid #f0f0f0;
 }
 
 .nav-tab {
@@ -659,48 +1357,640 @@ const addCity = () => {
   font-size: 18px;
 }
 
-.nav-tab.active::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 24px;
-  height: 3px;
-  background: linear-gradient(135deg, #07c160, #10b981);
-  border-radius: 2px;
+
+
+.marriage-tab {
+  position: relative;
 }
 
-.dropdown-icon {
-  font-size: 8px;
-  margin-left: 4px;
-  cursor: pointer;
-  transition: transform 0.2s;
-}
-
-.dropdown-icon.expanded {
-  transform: rotate(180deg);
-}
-
-.message-btn {
-  position: absolute;
-  right: 16px;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  background: #f5f5f5;
+/* 成家子菜单样式 - 横向展示在下方 */
+.marriage-sub-nav {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  gap: 32px;
+  padding: 12px 16px;
+  background: white;
+  border-bottom: 1px solid #f0f0f0;
 }
 
-.message-btn svg {
+.marriage-sub-nav .sub-tab {
+  font-size: 16px;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s;
+  position: relative;
+  padding: 8px 0;
+  background: white !important;
+  border: none !important;
+  border-radius: 0 !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+.marriage-sub-nav .sub-tab.active {
+  color: #333;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* 立业子菜单样式 - 横向展示在下方 */
+.career-sub-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 12px 16px;
+  background: white;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.career-sub-nav .sub-tab {
+  font-size: 16px;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s;
+  position: relative;
+  padding: 8px 0;
+  background: white !important;
+  border: none !important;
+  border-radius: 0 !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+.career-sub-nav .sub-tab.active {
+  color: #333;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* 立业内容区域 */
+.career-content {
+  min-height: 50vh;
+}
+
+/* 择业内容样式 */
+.choice-content {
+  padding: 16px;
+}
+
+/* 择业菜单栏 */
+.choice-content .menu-container {
+  padding: 12px 0;
+  background: white;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.choice-content .menu-container::-webkit-scrollbar {
+  display: none;
+}
+
+.choice-content .menu-scroll {
+  display: flex;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.choice-content .menu-item {
+  padding: 8px 16px;
+  background: #f5f5f5;
+  border-radius: 20px;
+  font-size: 14px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.choice-content .menu-item.active {
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: white;
+  font-weight: 500;
+}
+
+/* 择业帖子列表 - 横向滑动 */
+.choice-content .posts-scroll {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 4px 16px 16px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.choice-content .posts-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.choice-content .post-card {
+  flex: 0 0 82%;
+  min-width: 280px;
+  max-width: 340px;
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  scroll-snap-align: start;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.choice-content .post-card:active {
+  transform: scale(0.98);
+}
+
+/* 普通帖 - 上下滑动列表 */
+.choice-content .posts-list-normal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+}
+
+.choice-content .post-card-normal {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.choice-content .post-card-normal:active {
+  transform: scale(0.98);
+}
+
+.choice-content .post-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.choice-content .post-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.choice-content .post-user-info {
+  flex: 1;
+}
+
+.choice-content .post-author {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 2px;
+}
+
+.choice-content .post-meta {
+  font-size: 12px;
+  color: #999;
+}
+
+.choice-content .post-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.choice-content .post-subtitle {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 12px;
+}
+
+.choice-content .post-avatar-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.choice-content .essence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ff6b6b;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.choice-content .post-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.choice-content .msg-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: #576b95;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.choice-content .yo-icon-small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.choice-content .post-stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.choice-content .post-stats .stat-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #999;
+  font-size: 13px;
+}
+
+.choice-content .circle-icon.small {
   width: 20px;
   height: 20px;
-  color: #666;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
+
+.choice-content .post-content {
+  font-size: 14px;
+  color: #666;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.choice-content .expand-toggle {
+  font-size: 13px;
+  color: #07c160;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.choice-content .post-actions {
+  display: flex;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.choice-content .like-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.choice-content .like-btn:hover {
+  background: #f5f5f5;
+}
+
+.choice-content .like-btn.liked {
+  color: #ff4757;
+}
+
+.choice-content .like-icon {
+  font-size: 16px;
+}
+
+/* 兼职内容样式 */
+.part-time-content {
+  padding: 12px;
+}
+
+.part-time-content .assessments-container {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.part-time-content .cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 事业有成测评按钮 - 绿色卡片样式 */
+.part-time-content .achievement-btn {
+  display: flex;
+  align-items: center;
+  background: #10b981;
+  border-radius: 12px;
+  padding: 16px 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.part-time-content .achievement-btn:active {
+  opacity: 0.9;
+  transform: scale(0.98);
+}
+
+.part-time-content .btn-icon {
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 14px;
+  flex-shrink: 0;
+}
+
+.part-time-content .btn-icon svg {
+  color: #ffffff;
+}
+
+.part-time-content .btn-content {
+  flex: 1;
+}
+
+.part-time-content .btn-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 2px;
+}
+
+.part-time-content .btn-desc {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.part-time-content .btn-arrow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.part-time-content .btn-arrow svg {
+  color: #ffffff;
+}
+
+.part-time-content .assessment-card {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 16px;
+  border-left: 4px solid;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.part-time-content .assessment-card:active {
+  opacity: 0.9;
+  transform: scale(0.98);
+}
+
+.part-time-content .card-content {
+  flex: 1;
+  margin-right: 8px;
+}
+
+.part-time-content .card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1d1d1f;
+  margin-bottom: 6px;
+}
+
+.part-time-content .card-desc {
+  font-size: 13px;
+  color: #8e8e93;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+.part-time-content .card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.part-time-content .card-time {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #999;
+}
+
+.part-time-content .new-badge {
+  padding: 2px 8px;
+  background: #FF6B8A;
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.part-time-content .card-arrow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 高考志愿内容样式 */
+.college-content {
+  padding: 0;
+}
+
+.college-entrance-section {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.content-area {
+  width: 100%;
+}
+
+.featured-post-container {
+  margin-bottom: 24px;
+}
+
+.featured-post-scroll {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 8px;
+}
+
+.featured-post-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.featured-post-card {
+  flex: 0 0 85%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 16px;
+  padding: 20px;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.featured-post-card:hover {
+  transform: translateY(-4px);
+}
+
+.featured-post-card.card-1 {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.featured-post-card.card-2 {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.featured-post-card.card-3 {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+.featured-post-card.card-4 {
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+}
+
+.featured-post-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.featured-post-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.featured-post-user {
+  flex: 1;
+}
+
+.featured-post-name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.featured-post-meta {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.featured-post-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+
+.featured-post-content {
+  font-size: 14px;
+  line-height: 1.6;
+  opacity: 0.95;
+  margin-bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.featured-post-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.featured-post-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.featured-post-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.yo-icon-small {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.featured-post-stats {
+  display: flex;
+  gap: 16px;
+}
+
+.stat-item {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
 
 /* 二级标签 */
 .sub-tabs {
@@ -1010,323 +2300,6 @@ const addCity = () => {
   transform: translateY(100%);
 }
 
-/* 城市选择下拉菜单 - 从同城按钮下方弹出 */
-.city-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  z-index: 1000;
-  min-width: 300px;
-  max-width: calc(100vw - 32px);
-  margin-top: 4px;
-  animation: dropdownFadeIn 0.2s ease;
-}
-
-@keyframes dropdownFadeIn {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-}
-
-.city-dropdown-body {
-  padding: 12px 16px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-
-.my-cities {
-  margin-bottom: 16px;
-}
-
-.section-title {
-  font-size: 13px;
-  color: #999;
-  margin-bottom: 10px;
-}
-
-.city-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.city-tag {
-  display: flex;
-  align-items: center;
-  padding: 8px 12px;
-  background: #f5f5f5;
-  border-radius: 24px;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 2px solid transparent;
-}
-
-.city-tag.active {
-  background: #fff;
-  border-color: #07c160;
-}
-
-.city-name {
-  font-size: 15px;
-  color: #333;
-  margin-right: 8px;
-}
-
-.priority-badge {
-  padding: 2px 8px;
-  background: #07c160;
-  color: #fff;
-  font-size: 11px;
-  border-radius: 10px;
-}
-
-.city-tag.add-city {
-  width: 48px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px dashed #ddd;
-  background: #fff;
-}
-
-.add-icon {
-  font-size: 20px;
-  color: #999;
-}
-
-.hot-cities .city-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.city-grid-item {
-  padding: 8px 0;
-  text-align: center;
-  background: #f5f5f5;
-  border-radius: 8px;
-  font-size: 13px;
-  font-size: 14px;
-  color: #333;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.city-grid-item.active {
-  background: #e8f5e9;
-  color: #07c160;
-  font-weight: 500;
-}
-
-/* 省份选择弹窗 */
-.province-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2000;
-}
-
-.province-modal {
-  background: #fff;
-  width: 90%;
-  max-width: 400px;
-  border-radius: 16px;
-  animation: modalFadeIn 0.25s ease;
-}
-
-@keyframes modalFadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.province-modal-header {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 16px 20px;
-  position: relative;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.province-modal-header .modal-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #333;
-}
-
-.province-modal-header .close-btn {
-  position: absolute;
-  right: 16px;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #999;
-}
-
-.province-modal-body {
-  padding: 16px 20px;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
-.province-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.province-item {
-  padding: 12px 8px;
-  text-align: center;
-  background: #f5f5f5;
-  border-radius: 8px;
-  font-size: 14px;
-  color: #333;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.province-item:hover {
-  background: #e8f5e9;
-  color: #07c160;
-}
-
-.province-item.active {
-  background: #e8f5e9;
-  color: #07c160;
-  font-weight: 500;
-}
-
-/* 城市选择弹窗 */
-.city-select-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2001;
-}
-
-.city-select-modal {
-  background: #fff;
-  width: 90%;
-  max-width: 400px;
-  border-radius: 16px;
-  animation: modalFadeIn 0.25s ease;
-}
-
-.city-select-modal-header {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 16px 20px;
-  position: relative;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.city-select-modal-header .modal-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #333;
-}
-
-.city-select-modal-header .back-btn {
-  position: absolute;
-  left: 16px;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #666;
-}
-
-.city-select-modal-header .close-btn {
-  position: absolute;
-  right: 16px;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: #999;
-}
-
-.city-select-modal-body {
-  padding: 16px 20px;
-  max-height: 60vh;
-  overflow-y: auto;
-}
-
-.current-province {
-  font-size: 14px;
-  color: #07c160;
-  margin-bottom: 12px;
-  font-weight: 500;
-}
-
-.city-grid-select {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.city-select-item {
-  padding: 10px 4px;
-  text-align: center;
-  background: #f5f5f5;
-  border-radius: 8px;
-  font-size: 13px;
-  color: #333;
-  cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.city-select-item:hover {
-  background: #e8f5e9;
-  color: #07c160;
-}
-
-.city-select-item.active {
-  background: #e8f5e9;
-  color: #07c160;
-  font-weight: 500;
-}
-
 /* 解锁匿名身份弹窗 */
 .unlock-modal-overlay {
   position: fixed;
@@ -1435,5 +2408,450 @@ const addCity = () => {
   color: #999;
   text-align: center;
   line-height: 1.4;
+}
+
+/* 知音子菜单样式 - 横向展示在下方 */
+.friends-sub-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 12px 16px;
+  background: white;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.friends-sub-nav .sub-tab {
+  font-size: 16px;
+  color: #666;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s;
+  position: relative;
+  padding: 8px 0;
+  background: white !important;
+  border: none !important;
+  border-radius: 0 !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+.friends-sub-nav .sub-tab.active {
+  color: #333;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* 知音内容区域 */
+.friends-content {
+  min-height: 50vh;
+}
+
+/* 觅知音样式 */
+.mizhiyin-section { padding: 12px 0; }
+
+.gaoshanliushui-banner {
+  display: flex;
+  align-items: center;
+  margin: 0 16px 16px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #16a34a, #059669);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.gaoshanliushui-banner:active {
+  transform: scale(0.98);
+}
+.gaoshanliushui-banner .banner-icon {
+  font-size: 28px;
+  margin-right: 12px;
+}
+.gaoshanliushui-banner .banner-content { flex: 1; }
+.gaoshanliushui-banner .banner-title { font-size: 16px; font-weight: 600; color: white; }
+.gaoshanliushui-banner .banner-desc { font-size: 12px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+.gaoshanliushui-banner .banner-arrow { opacity: 0.8; }
+
+.mizhiyin-header { padding: 0 16px 16px; }
+.mizhiyin-subtitle { font-size: 13px; color: #999; margin-top: 4px; }
+
+.mizhiyin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.mizhiyin-card {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.mizhiyin-img {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  display: block;
+}
+
+.mizhiyin-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 40%, rgba(0,0,0,0.6));
+}
+
+.mizhiyin-top-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(255,255,255,0.9);
+  color: #e8a020;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.mizhiyin-bottom-info {
+  position: absolute;
+  bottom: 40px;
+  left: 10px;
+  right: 10px;
+}
+.mizhiyin-bottom-info .bottom-line1 { font-size: 13px; color: white; font-weight: 600; margin-bottom: 2px; }
+.mizhiyin-bottom-info .bottom-line2 { font-size: 11px; color: rgba(255,255,255,0.8); }
+
+.mizhiyin-heart-btn {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(4px);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
+}
+
+/* 悦目样式 */
+.yueyu-section {
+  padding: 12px 16px;
+}
+
+.yueyu-section .posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.yueyu-section .post-item {
+  background: #fff;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #f0f0f0;
+}
+
+.yueyu-section .post-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.yueyu-section .user-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  cursor: pointer;
+}
+
+.yueyu-section .user-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.yueyu-section .user-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yueyu-section .user-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.yueyu-section .gender-icon {
+  display: flex;
+  align-items: center;
+}
+
+.yueyu-section .user-meta {
+  font-size: 13px;
+  color: #666;
+}
+
+.yueyu-section .user-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.yueyu-section .user-tags .tag {
+  font-size: 12px;
+  color: #999;
+  background: #f5f5f5;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.yueyu-section .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.yueyu-section .follow-btn {
+  padding: 6px 16px;
+  border-radius: 16px;
+  border: 1px solid #07c160;
+  background: white;
+  color: #07c160;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.yueyu-section .follow-btn:hover {
+  background: #f0fff0;
+}
+
+.yueyu-section .more-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  color: #999;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.yueyu-section .post-content-area {
+  cursor: pointer;
+}
+
+.yueyu-section .post-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.yueyu-section .content-text {
+  font-size: 14px;
+  color: #555;
+  line-height: 1.6;
+  word-break: break-word;
+  margin-bottom: 12px;
+}
+
+.yueyu-section .content-text.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+}
+
+.yueyu-section .post-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid #f5f5f5;
+}
+
+.yueyu-section .action-left {
+  display: flex;
+  align-items: center;
+}
+
+.yueyu-section .yo-message-btn {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 4px 10px 4px 4px;
+  border: none;
+  background: transparent;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.yueyu-section .yo-message-btn:hover {
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.yueyu-section .yo-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #667eea;
+  color: white;
+  font-size: 9px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.yueyu-section .message-text {
+  color: #667eea;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 4px;
+}
+
+.yueyu-section .action-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.yueyu-section .action-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.yueyu-section .comment-circle-btn,
+.yueyu-section .like-circle-btn {
+  color: #999;
+}
+
+.yueyu-section .comment-circle-btn:hover,
+.yueyu-section .like-circle-btn:hover {
+  background: rgba(153, 153, 153, 0.1);
+}
+
+.yueyu-section .action-btn.liked {
+  color: #ff6b9d;
+}
+
+.yueyu-section .circle-icon {
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.yueyu-section .circle-icon svg {
+  stroke: currentColor;
+}
+
+.yueyu-section .action-count {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.yueyu-section .action-btn.liked .circle-icon {
+  border-color: #ff6b9d;
+  background: rgba(255, 107, 157, 0.1);
+}
+
+.yueyu-section .action-btn:active .circle-icon {
+  transform: scale(0.95);
+}
+
+/* 悦目发布按钮 */
+.publish-btn-fixed {
+  position: fixed;
+  right: 20px;
+  bottom: 80px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #07c160 0%, #05a050 100%);
+  border: none;
+  box-shadow: 0 4px 16px rgba(7, 193, 96, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 100;
+  transition: all 0.3s ease;
+}
+
+.publish-btn-fixed:active {
+  transform: scale(0.95);
+  box-shadow: 0 2px 8px rgba(7, 193, 96, 0.3);
+}
+
+.publish-btn-fixed .plus-icon {
+  font-size: 32px;
+  color: white;
+  font-weight: 300;
+  line-height: 1;
+}
+
+/* 诚意贴样式 */
+.chengyi-section {
+  min-height: 100vh;
+  background: #f5f5f5;
+  padding-bottom: 80px;
+}
+
+.chengyi-section .moments-list-friends {
+  padding: 8px;
+}
+
+.chengyi-section .publish-btn-friends {
+  position: fixed;
+  right: 20px;
+  bottom: 90px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #07c160;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(7, 193, 96, 0.4);
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chengyi-section .publish-btn-friends:hover {
+  transform: scale(1.05);
 }
 </style>

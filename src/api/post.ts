@@ -5,6 +5,7 @@ import { getUserIdByNickname, usersData } from '@/data/user-profile'
 import type { Post as YueyuPost } from '@/types'
 import { users as marriageUsers } from '@/views/marriage/data'
 import { collegePosts, type CollegePost } from '@/data/college-entrance'
+import { menuCardsData } from '@/data/career-choice'
 import { marriageTheoryPostsData } from '@/data/recommend'
 import { marriageTheoryMoments } from '@/data/community'
 import { fetchCareerPostDetail, toggleCareerPostLike } from './careerPost'
@@ -30,6 +31,7 @@ export interface PostDetail {
   activeStatus: string
   topic?: { name: string }
   likeUsers?: { avatar: string }[]
+  isEssence?: boolean
 }
 
 export interface PostComment {
@@ -705,9 +707,11 @@ const convertYueyuPostToPost = (yueyuPost: YueyuPost): PostDetail => {
 const convertCollegePostToPost = (collegePost: CollegePost): PostDetail => {
   // 从 usersData 获取用户信息
   const user = usersData[collegePost.userId]
-  const avatar = user?.avatar || collegePost.avatar || `https://ui-avatars.com/api/?name=${collegePost.avatarText}&background=${collegePost.avatarColor.replace('#', '')}&color=fff`
+  // 优先使用 collegePost 中指定的头像，确保数据源控制展示内容
+  const avatar = collegePost.avatar || user?.avatar || `https://ui-avatars.com/api/?name=${collegePost.avatarText}&background=${collegePost.avatarColor.replace('#', '')}&color=fff`
   const gender = user?.gender || collegePost.gender
-  const meta = user ? `${user.age}岁 · ${user.location} · ${user.school}` : `${collegePost.age}岁 · ${collegePost.city} · ${collegePost.school}`
+  // 优先使用 collegePost.identity（如"浙大校友"），否则使用用户信息
+  const meta = collegePost.identity || (user ? `${user.age}岁 · ${user.location} · ${user.school}` : `${collegePost.age}岁 · ${collegePost.city} · ${collegePost.school}`)
 
   return {
     id: collegePost.id,
@@ -723,8 +727,31 @@ const convertCollegePostToPost = (collegePost: CollegePost): PostDetail => {
     likes: collegePost.likes,
     comments: collegePost.comments,
     activeStatus: '刚刚',
-    topic: undefined,
+    topic: collegePost.isEssence ? { name: '精华帖' } : undefined,
     likeUsers: globalData.likeUsers[collegePost.author] || [],
+    isEssence: collegePost.isEssence || false,
+  }
+}
+
+// 转换择业帖子为 PostDetail（ID 范围 101-308 等）
+const convertCareerPostToPost = (careerPost: any): PostDetail => {
+  return {
+    id: careerPost.id,
+    avatar: careerPost.avatar,
+    nickname: careerPost.username,
+    gender: undefined,
+    isLiked: careerPost.isLiked || false,
+    meta: careerPost.userTitle || '',
+    isFollowing: false,
+    title: careerPost.title,
+    content: careerPost.content,
+    images: [],
+    likes: careerPost.likes || 0,
+    comments: careerPost.comments || 0,
+    activeStatus: '刚刚',
+    topic: careerPost.isEssence ? { name: '精华帖' } : undefined,
+    likeUsers: [],
+    isEssence: careerPost.isEssence || false,
   }
 }
 
@@ -850,6 +877,13 @@ export async function fetchPostDetail(postId: number): Promise<PostDetail> {
   // 确保数据已初始化
   initData()
 
+  // 尝试从高考志愿帖子中查找 (ID 范围 1-8) — 优先查找，避免被 userMoment 映射拦截
+  const collegePost = collegePosts.find(p => p.id === postId)
+  if (collegePost) {
+    console.log('[fetchPostDetail] 找到高考志愿帖子:', collegePost.id, collegePost.title)
+    return convertCollegePostToPost(collegePost)
+  }
+
   // 处理 post/1 - 映射到 user/1 的第一条动态 (id: 100)
   if (postId === 1) {
     const user1Moment = user1Moments.find(m => m.id === 100)
@@ -874,6 +908,24 @@ export async function fetchPostDetail(postId: number): Promise<PostDetail> {
     if (chengyiPost) {
       console.log('[fetchPostDetail] 找到诚意贴:', chengyiPost.id)
       return convertChengyiPostToPost(chengyiPost)
+    }
+  }
+
+  // 尝试从择业帖子中查找 (ID 范围 3001-3999)
+  try {
+    const careerPost = await fetchCareerPostDetail(postId)
+    console.log('[fetchPostDetail] 找到择业帖子:', careerPost.id, careerPost.title)
+    return careerPost
+  } catch (error) {
+    console.log('[fetchPostDetail] 未找到择业帖子:', postId)
+  }
+
+  // 尝试从择业菜单数据中查找 (ID 范围 101-308 等)
+  for (const key in menuCardsData) {
+    const careerPost = menuCardsData[key].find((p: any) => p.id === postId)
+    if (careerPost) {
+      console.log('[fetchPostDetail] 找到择业菜单帖子:', careerPost.id, careerPost.title)
+      return convertCareerPostToPost(careerPost)
     }
   }
 
@@ -929,13 +981,6 @@ export async function fetchPostDetail(postId: number): Promise<PostDetail> {
     return convertArticlePostToPost(articlePost)
   }
 
-  // 尝试从高考志愿帖子中查找 (ID 范围 1-6)
-  const collegePost = collegePosts.find(p => p.id === postId)
-  if (collegePost) {
-    console.log('[fetchPostDetail] 找到高考志愿帖子:', collegePost.id, collegePost.title)
-    return convertCollegePostToPost(collegePost)
-  }
-
   // 尝试从婚恋理论实践帖子中查找 (ID 范围 31-35)
   const marriageTheoryPost = marriageTheoryPostsData.find(p => p.id === postId)
   if (marriageTheoryPost) {
@@ -948,15 +993,6 @@ export async function fetchPostDetail(postId: number): Promise<PostDetail> {
   if (marriageTheoryMoment) {
     console.log('[fetchPostDetail] 找到婚恋理论实践 Moment:', marriageTheoryMoment.id, marriageTheoryMoment.nickname)
     return convertMarriageTheoryMomentToPost(marriageTheoryMoment)
-  }
-
-  // 尝试从择业帖子中查找 (ID 范围 3001-3999)
-  try {
-    const careerPost = await fetchCareerPostDetail(postId)
-    console.log('[fetchPostDetail] 找到择业帖子:', careerPost.id, careerPost.title)
-    return careerPost
-  } catch (error) {
-    console.log('[fetchPostDetail] 未找到择业帖子:', postId)
   }
 
   console.error('[fetchPostDetail] 未找到帖子:', postId)
@@ -1082,6 +1118,14 @@ export async function fetchPostComments(postId: number): Promise<PostComment[]> 
     return []
   }
 
+  // 处理择业菜单帖子评论 (ID 范围 101-308 等)
+  for (const key in menuCardsData) {
+    const careerPost = menuCardsData[key].find((p: any) => p.id === postId)
+    if (careerPost) {
+      return []
+    }
+  }
+
   // 婚恋理论实践 Moment 评论 (ID 范围 8001-8005)
   if (postId >= 8001 && postId <= 8005) {
     const marriageTheoryMoment = marriageTheoryMoments.find(m => m.id === postId)
@@ -1153,6 +1197,14 @@ export async function fetchLikeUsers(postId: number): Promise<LikeUser[]> {
   if (postId >= 3001 && postId <= 3999) {
     // 返回空数组作为默认值
     return []
+  }
+
+  // 处理择业菜单帖子点赞用户 (ID 范围 101-308 等)
+  for (const key in menuCardsData) {
+    const careerPost = menuCardsData[key].find((p: any) => p.id === postId)
+    if (careerPost) {
+      return []
+    }
   }
 
   // 婚恋理论实践 Moment 点赞用户 (ID 范围 8001-8005)

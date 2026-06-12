@@ -55,7 +55,7 @@ const moment = computed<Moment | null>(() => {
   return null
 })
 
-const goBack = () => router.back()
+const goBack = () => router.push('/community')
 
 const showToast = (msg: string) => {
   console.log('Toast:', msg)

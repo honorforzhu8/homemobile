@@ -131,7 +131,7 @@ function getImageUrl(name: string) {
 }
 
 function handleIconClick(icon: { label: string }) {
-  if (icon.label === '事业有成') router.push('/assessment')
+  if (icon.label === '事业有成') router.push('/assessment?from=home')
 }
 
 function handleMenuClick(item: string) {

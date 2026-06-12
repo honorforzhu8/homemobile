@@ -1,7 +1,7 @@
 <template>
   <div class="marriage-page">
     <!-- 顶部标签栏 -->
-    <div class="header-tabs">
+    <div v-if="tabs.length > 1" class="header-tabs">
       <div class="tabs">
         <div
           v-for="tab in tabs"
@@ -13,61 +13,53 @@
           {{ tab.label }}
         </div>
       </div>
-      <div class="header-actions">
-        <div v-if="showHistoryBtn" class="icon-btn" @click="activeFamilySubMenu.value === 'featured' ? router.push('/ideal-history') : router.push('/history')">
+    </div>
+
+    <!-- 二级菜单 + 操作图标 -->
+    <div v-if="activeTab === 'search'" class="sub-menu-row">
+      <div class="sub-menu-bar">
+        <div class="sub-menu-scroll">
+          <div
+            v-for="menu in familySubMenus"
+            :key="menu.key"
+            class="sub-menu-item"
+            :class="{ active: activeFamilySubMenu === menu.key }"
+            @click="switchSubMenu(menu.key)"
+          >
+            {{ menu.label }}
+            <span v-if="menu.key === 'fate' && remainingRejectCount > 0" class="menu-badge">{{ remainingRejectCount }}</span>
+          </div>
+        </div>
+        <!-- 脚印图标、筛选图标和搜索图标 - 仅在理想型页面上方显示 -->
+        <div v-if="(activeTab === 'search' && activeFamilySubMenu === 'ideal') || activeTab === 'ideal'" class="footprint-and-search">
+          <div class="footprint-above" @click="router.push('/ideal-history')">
+            <div class="footprint-icon-wrapper">
+              <FootprintIcon />
+            </div>
+          </div>
+          <div class="filter-above" @click="onFilterClick">
+            <div class="filter-icon-wrapper">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+              </svg>
+            </div>
+          </div>
+          <div class="search-above" @click="onSearchClick">
+            <div class="search-icon-wrapper">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div v-if="showHistoryBtn || showSettingsBtn" class="sub-menu-actions">
+        <div v-if="showHistoryBtn" class="icon-btn" @click="router.push('/history')">
           <HistoryIcon />
         </div>
         <div v-if="showSettingsBtn" class="icon-btn" @click="router.push('/preference')">
           <SettingsIcon />
-        </div>
-      </div>
-    </div>
-
-    <!-- 双爱心图标 - 仅在最近看过我的页面上方显示 -->
-    <div v-if="activeTab === 'search' && activeFamilySubMenu === 'recentViewers'" class="double-heart-above" @click="goToMutualLikes">
-      <div class="heart-icon-wrapper">
-        <v-icon size="24" color="#ff4757">mdi-heart</v-icon>
-        <v-icon size="14" color="#ff6b9d" class="heart-small">mdi-heart</v-icon>
-      </div>
-    </div>
-
-    <!-- 脚印图标、筛选图标和搜索图标 - 仅在理想型页面上方显示 -->
-    <div v-if="(activeTab === 'search' && activeFamilySubMenu === 'ideal') || activeTab === 'ideal'" class="footprint-and-search">
-      <div class="footprint-above" @click="router.push('/ideal-history')">
-        <div class="footprint-icon-wrapper">
-          <FootprintIcon />
-        </div>
-      </div>
-      <div class="filter-above" @click="onFilterClick">
-        <div class="filter-icon-wrapper">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
-        </div>
-      </div>
-      <div class="search-above" @click="onSearchClick">
-        <div class="search-icon-wrapper">
-          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.35-4.35" />
-          </svg>
-        </div>
-      </div>
-    </div>
-
-    <!-- 成家页面二级菜单 -->
-    <div v-if="activeTab === 'search'" class="sub-menu-bar">
-      <div class="sub-menu-scroll">
-        <div
-          v-for="menu in familySubMenus"
-          :key="menu.key"
-          class="sub-menu-item"
-          :class="{ active: activeFamilySubMenu === menu.key }"
-          @click="switchSubMenu(menu.key)"
-        >
-          {{ menu.label }}
-          <span v-if="menu.key === 'fate' && remainingRejectCount > 0" class="menu-badge">{{ remainingRejectCount }}</span>
-          <span v-if="menu.key === 'recentViewers' && recentViewersCount > 0" class="menu-badge">{{ recentViewersCount }}</span>
         </div>
       </div>
     </div>
@@ -82,9 +74,6 @@
         <button class="auth-btn" @click="router.push('/verify')">立即认证</button>
       </div>
     </div>
-
-    <!-- 精选页面 -->
-    <Featured v-if="activeTab === 'featured'" @openCoinRecharge="openCoinRecharge" />
 
     <!-- 理想型页面 -->
     <IdealType v-if="activeTab === 'ideal'" @openCoinRecharge="openCoinRecharge" />
@@ -126,17 +115,8 @@
     <!-- 成家 - 心印测试 -->
     <SoulTest v-if="activeTab === 'search' && activeFamilySubMenu === 'soulTest'" />
 
-    <!-- 成家 - 精选 -->
-    <Featured v-if="activeTab === 'search' && activeFamilySubMenu === 'featured'" @openCoinRecharge="openCoinRecharge" />
-
     <!-- 成家 - 理想型 -->
     <IdealType v-if="activeTab === 'search' && activeFamilySubMenu === 'ideal'" @openCoinRecharge="openCoinRecharge" />
-
-    <!-- 成家 - 喜欢我的 -->
-    <LikesMe v-if="activeTab === 'search' && activeFamilySubMenu === 'likesMe'" @openVip="showVipModal = true" />
-
-    <!-- 成家 - 最近看过我的 -->
-    <RecentViewers v-if="activeTab === 'search' && activeFamilySubMenu === 'recentViewers'" @openVip="showVipModal = true" />
 
     <!-- VIP会员弹窗 -->
     <VipMembershipModal v-model="showVipModal" @confirm="handleVipConfirm" />
@@ -184,11 +164,8 @@ import VipMembershipModal from '@/components/VipMembershipModal.vue'
 import WhisperModal from '@/components/WhisperModal.vue'
 import IdealTypeSearchModal from '@/components/IdealTypeSearchModal.vue'
 import IdealTypeFilterModal from '@/components/IdealTypeFilterModal.vue'
-import Featured from './Featured.vue'
 import IdealType from './IdealType.vue'
 import SoulTest from './SoulTest.vue'
-import LikesMe from './LikesMe.vue'
-import RecentViewers from './RecentViewers.vue'
 import FateCard from './FateCard.vue'
 import FateWaiting from './FateWaiting.vue'
 import { users } from './data'
@@ -207,10 +184,7 @@ const activeTab = ref('search')
 const familySubMenus = [
   { key: 'fate', label: '觅缘' },
   { key: 'soulTest', label: '心印测试' },
-  { key: 'featured', label: '精选' },
   { key: 'ideal', label: '理想型' },
-  { key: 'likesMe', label: '喜欢我的' },
-  { key: 'recentViewers', label: '最近看过我的' },
 ]
 const activeFamilySubMenu = ref('fate')
 
@@ -220,9 +194,6 @@ const fateCardRef = ref<InstanceType<typeof FateCard> | null>(null)
 
 // 剩余不喜欢次数（徽章显示）
 const remainingRejectCount = ref(3)
-
-// 最近看过我的人数（徽章显示）
-const recentViewersCount = ref(2)
 
 // 认证状态
 const isAuthenticated = ref(false)
@@ -242,7 +213,7 @@ const showIdealTypeSearchModal = ref(false)
 // 理想型筛选弹窗状态
 const showIdealTypeFilterModal = ref(false)
 
-const showHistoryBtn = computed(() => activeTab.value === 'search' && (activeFamilySubMenu.value === 'fate' && fateViewMode.value === 'card' || activeFamilySubMenu.value === 'featured'))
+const showHistoryBtn = computed(() => activeTab.value === 'search' && activeFamilySubMenu.value === 'fate' && fateViewMode.value === 'card')
 const showSettingsBtn = computed(() => activeTab.value === 'search' && activeFamilySubMenu.value === 'fate' && fateViewMode.value === 'card')
 
 const switchSubMenu = (key: string) => {
@@ -251,11 +222,6 @@ const switchSubMenu = (key: string) => {
     fateViewMode.value = 'card'
     fateCardRef.value?.reset()
   }
-}
-
-// 跳转到互相喜欢页面
-const goToMutualLikes = () => {
-  router.push('/mutual-likes')
 }
 
 // 跳转到心印测试页面
@@ -267,11 +233,6 @@ const goToSoulTest = () => {
 const goToLikedPeople = () => {
   console.log('[MarriageLayout] 跳转到喜欢的人页面 /likes')
   router.push('/likes')
-}
-
-// 跳转到最近看过我的页面（觅缘回看）
-const goToRecentViewers = () => {
-  activeFamilySubMenu.value = 'recentViewers'
 }
 
 
@@ -346,7 +307,7 @@ const onFilterClick = () => {
   } 
   // 如果不在理想型页面，则跳转到理想型页面并自动显示筛选模态框
   else {
-    router.push({ path: '/home', query: { tab: 'search', subMenu: 'ideal', showFilter: 'true' } })
+    router.push({ path: '/', query: { tab: 'search', subMenu: 'ideal', showFilter: 'true' } })
   }
 }
 
@@ -385,8 +346,6 @@ onMounted(() => {
   const tabParam = route.query.tab as string
   if (tabParam === 'search') {
     activeTab.value = 'search'
-  } else if (tabParam === 'featured') {
-    activeFamilySubMenu.value = 'featured'
   }
   
   // 检查是否需要切换到 waiting 视图
@@ -424,11 +383,10 @@ onMounted(() => {
 /* 脚印和搜索图标容器 */
 .footprint-and-search {
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 32px;
-  padding: 0 16px 8px;
-  margin-top: -8px;
+  gap: 16px;
+  padding: 0 12px 0 0;
+  flex-shrink: 0;
 }
 
 /* 脚印图标 - 在子菜单上方 */
@@ -485,8 +443,10 @@ onMounted(() => {
 .icon-btn { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.8); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
 .icon-btn svg { width: 18px; height: 18px; color: #666; }
 
-.sub-menu-bar { background: white; border-radius: 24px; padding: 8px 0; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
-.sub-menu-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
+.sub-menu-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.sub-menu-bar { flex: 1; display: flex; align-items: center; background: white; border-radius: 24px; padding: 8px 0; box-shadow: 0 2px 12px rgba(0,0,0,0.06); overflow: hidden; }
+.sub-menu-scroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 8px; flex: 1; }
+.sub-menu-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .sub-menu-scroll::-webkit-scrollbar { display: none; }
 .sub-menu-item { flex-shrink: 0; padding: 10px 16px; font-size: 14px; color: #666; cursor: pointer; border-radius: 18px; white-space: nowrap; user-select: none; position: relative; }
 .sub-menu-item.active { color: #000; font-weight: 700; }

@@ -107,22 +107,22 @@ const fromSource = router.currentRoute.value.query.from as string
 
 const goBack = () => {
   if (fromSource === 'mizhiyin') {
-    router.push('/recommend/friend/mizhiyin')
+    router.push('/community?topTab=friends&activeFriendsSubTab=mizhiyin')
   } else if (fromSource === 'career') {
-    router.push('/career-tab')
+    router.push('/community?topTab=career&careerSubTab=part-time')
   } else if (fromSource === 'xinyin') {
-    router.push('/home')
+    router.push('/')
   } else {
     router.back()
   }
 }
 
 const startTest = (testId: string) => {
-  if (testId === 'intimacy') {
-    router.push(`/assessment/${testId}?continue=true`)
-  } else {
-    router.push(`/assessment/${testId}`)
-  }
+  const query = new URLSearchParams()
+  if (testId === 'intimacy') query.set('continue', 'true')
+  if (fromSource) query.set('from', fromSource)
+  const qs = query.toString()
+  router.push(`/assessment/${testId}${qs ? '?' + qs : ''}`)
 }
 
 const viewReports = () => {
@@ -143,7 +143,7 @@ const goToMatch = () => {
 
 // 底部导航第二个按钮的图标和文字
 const matchNavIcon = fromSource === 'career' ? 'mdi-briefcase' : 'mdi-heart-circle'
-const matchNavText = fromSource === 'career' ? '职业匹配' : fromSource === 'xinyin' ? '心印人' : '知音匹配'
+const matchNavText = fromSource === 'career' ? '职业匹配' : fromSource === 'xinyin' ? '心印匹配' : '知音匹配'
 </script>
 
 <style scoped>

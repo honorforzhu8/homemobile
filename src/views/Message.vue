@@ -759,7 +759,7 @@ function playVoice(msg: ChatMessage) {
 
 // 跳转到喜欢我的人
 function goToLikes() {
-  router.push({ path: '/home', query: { tab: 'search', subMenu: 'recentViewers' } })
+  router.push({ path: '/', query: { tab: 'search', subMenu: 'recentViewers' } })
 }
 
 // 处理消息点击
